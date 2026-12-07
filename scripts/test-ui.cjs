@@ -1,0 +1,243 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+
+const root = path.resolve(__dirname, "..");
+const output = path.join(root, "ui-test-results");
+const html = path.join(root, "build", "preview.html");
+
+async function checkReadability(page) {
+  await page.evaluate(() => document.fonts.ready);
+  const client = await page.context().newCDPSession(page);
+  await client.send("DOM.enable");
+  await client.send("CSS.enable");
+  const { root: documentRoot } = await client.send("DOM.getDocument");
+  const { nodeId } = await client.send("DOM.querySelector", { nodeId: documentRoot.nodeId, selector: "#quality-heading" });
+  const { fonts } = await client.send("CSS.getPlatformFontsForNode", { nodeId });
+  assert(fonts.some((font) => font.isCustomFont && font.familyName.includes("Inter")), "The embedded Inter font did not render");
+  await client.detach();
+  const problems = await page.evaluate(() => {
+    const rgba = (color) => {
+      const parts = color.match(/[\d.]+/g).map(Number);
+      return [...parts.slice(0, 3), parts[3] ?? 1];
+    };
+    const blend = (top, bottom) => top.slice(0, 3).map((channel, index) => channel * top[3] + bottom[index] * (1 - top[3]));
+    const luminance = (color) => color.map((channel) => {
+      const value = channel / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    }).reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0);
+    const problems = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const element = node.parentElement;
+      const text = node.textContent.trim();
+      if (!text || !element || element.closest("script, style, svg, option, .sr-only, [aria-hidden=true]")) continue;
+      const style = getComputedStyle(element);
+      const range = document.createRange(); range.selectNode(node);
+      if (!range.getClientRects().length || style.visibility === "hidden") continue;
+      const size = Number.parseFloat(style.fontSize);
+      if (size < 12) problems.push(`${text}: ${size}px text`);
+      const ancestors = [];
+      for (let parent = element; parent; parent = parent.parentElement) ancestors.unshift(parent);
+      let background = [255, 255, 255];
+      for (const ancestor of ancestors) background = blend(rgba(getComputedStyle(ancestor).backgroundColor), background);
+      const foreground = blend(rgba(style.color), background);
+      const light = Math.max(luminance(foreground), luminance(background));
+      const dark = Math.min(luminance(foreground), luminance(background));
+      const ratio = (light + 0.05) / (dark + 0.05);
+      if (ratio < 4.5) problems.push(`${text}: contrast ${ratio.toFixed(2)}:1`);
+    }
+    for (const element of document.querySelectorAll("select, input[type=number], .field label, .form-row label, .check-option, .primary-button, .stop-button")) {
+      if (element.getClientRects().length && Number.parseFloat(getComputedStyle(element).fontSize) < 14) problems.push(`${element.id || element.textContent.trim()}: primary control below 14px`);
+    }
+    return problems;
+  });
+  assert.deepEqual(problems, [], "Readability regressions");
+}
+
+async function main() {
+  fs.mkdirSync(output, { recursive: true });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined, args: ["--no-sandbox"] });
+  const consoleErrors = [];
+  async function openFixture(mode = "connected", viewport = { width: 1200, height: 850 }) {
+    const page = await browser.newPage({ viewport });
+    page.on("pageerror", (error) => consoleErrors.push(error.message));
+    await page.addInitScript(({ mode }) => {
+      const defaults = { maxSize: 1024, maxFps: 30, bitRate: 4, codec: "h264", control: true, audio: true, screenOff: false, stayAwake: false, alwaysOnTop: false, fullscreen: false };
+      const state = { settings: { toolPath: "", serial: "", options: defaults }, tools: { scrcpy: "C:\\Tools\\scrcpy\\scrcpy.exe", adb: "C:\\Tools\\scrcpy\\adb.exe", version: "scrcpy 5.0.1 <https://github.com/Genymobile/scrcpy>", error: "" }, running: false, stopping: false, activeSerial: "", startedAt: 0, lastError: "", logs: [] };
+      let engineMissing = mode === "missing-engine";
+      let saveFails = mode === "save-error";
+      state.settings.toolPath = state.tools.scrcpy;
+      if (engineMissing) { state.settings.toolPath = ""; state.tools = { scrcpy: "", adb: "", version: "", error: "Pilih folder scrcpy yang sudah diekstrak." }; }
+      const devices = mode === "empty" ? [] : [{ serial: "TEST-PHONE-001", name: "Pixel 8", state: mode === "unauthorized" ? "unauthorized" : "device", connection: "USB" }, { serial: "192.168.1.24:5555", name: "Galaxy A52", state: "device", connection: "Wi-Fi" }];
+      window.fixture = { state, devices, calls: [], crash() { state.running = false; state.lastError = "scrcpy berhenti. Periksa log untuk detail."; state.logs.push({ id: 2, time: "12:00:01", level: "error", text: "ERROR: Device disconnected" }); }, recoverSave() { saveFails = false; } };
+      window.nativeRequest = (_token, id, method, payload) => {
+        window.fixture.calls.push({ method, payload: structuredClone(payload) });
+        setTimeout(() => {
+          let value = null;
+          let error = "";
+          switch (method) {
+            case "state": value = state; break;
+            case "scan": if (engineMissing) error = state.tools.error; else value = { devices, state }; break;
+            case "save":
+              if (saveFails) { error = "Pengaturan gagal disimpan: akses ditolak."; break; }
+              state.settings = payload;
+              if (payload.toolPath) { engineMissing = false; state.tools = { scrcpy: payload.toolPath, adb: "C:\\Tools\\scrcpy\\adb.exe", version: "scrcpy 5.0.1", error: "" }; }
+              value = state;
+              break;
+            case "start":
+              state.settings = payload; state.running = true; state.activeSerial = payload.serial; state.startedAt = Date.now();
+              state.logs = [{ id: 1, time: "12:00:00", level: "info", text: "INFO: Renderer started <img src=x onerror=alert(1)>" }]; value = state; break;
+            case "stop": state.running = false; break;
+            case "open-author": value = null; break;
+            case "browse": value = engineMissing ? "C:\\My Tools\\scrcpy.exe" : ""; break;
+            default: error = "Unknown mock method";
+          }
+          window.layarReply(id, { value: structuredClone(value), error });
+        }, 5);
+        return Promise.resolve(null);
+      };
+    }, { mode });
+    await page.goto(pathToFileURL(html).href);
+    await page.waitForFunction(() => window.fixture.calls.some((call) => call.method === "scan"));
+    await page.waitForTimeout(80);
+    return page;
+  }
+  try {
+    const page = await openFixture();
+    await page.waitForFunction(() => !document.getElementById("start").disabled);
+    assert.equal(await page.locator("#devices option").count(), 2);
+    assert.equal(await page.locator("#preset").inputValue(), "hemat");
+    assert.equal(await page.locator("#control").isChecked(), true);
+    assert.equal(await page.locator("svg:visible").count(), 0);
+    assert.equal(await page.locator("#advanced-panel").getAttribute("open"), null);
+    assert.equal(await page.locator("#logs-panel").getAttribute("open"), null);
+    assert.equal(await page.locator("#max-size").inputValue(), "1024");
+    await page.waitForTimeout(750);
+    await checkReadability(page);
+    await page.screenshot({ path: path.join(output, "connected-fixture.png"), fullPage: true });
+    await page.locator("#preset").selectOption("tajam");
+    await page.waitForTimeout(750);
+    const saved = await page.evaluate(() => window.fixture.calls.filter((call) => call.method === "save").at(-1).payload);
+    assert.equal(saved.options.maxSize, 1920);
+    assert.equal(saved.options.bitRate, 12);
+    assert.equal(saved.options.maxFps, 60);
+    await page.locator("#max-size").selectOption("1280");
+    await page.locator("#advanced-panel > summary").click();
+    await page.locator("#codec").selectOption("h265");
+    await page.locator("#audio").uncheck({ force: true });
+    await page.locator("#screen-off").check({ force: true });
+    assert.match(await page.locator("#command").textContent(), /--max-size=1280/);
+    assert.match(await page.locator("#command").textContent(), /--no-audio/);
+    await page.locator("#start").click();
+    await page.waitForFunction(() => !document.getElementById("stop").hidden);
+    assert.equal(await page.locator("#max-size").isDisabled(), true);
+    assert.equal(await page.locator("#logs img").count(), 0);
+    assert.match(await page.locator("#logs").textContent(), /<img src=x/);
+    const started = await page.evaluate(() => window.fixture.calls.find((call) => call.method === "start").payload);
+    assert.equal(started.options.screenOff, true);
+    assert.equal(started.options.control, true);
+    assert.equal(await page.locator("#control").isDisabled(), true);
+    assert.equal(await page.locator("#logs-panel").getAttribute("open"), null);
+    assert.equal(started.serial, "TEST-PHONE-001");
+    assert.match(started.toolPath, /Tools.*scrcpy.*scrcpy\.exe$/);
+    await page.screenshot({ path: path.join(output, "running-fixture.png"), fullPage: true });
+    await page.locator("#stop").click();
+    await page.waitForFunction(() => !document.getElementById("start").hidden);
+    assert.equal(await page.locator("#max-size").isEnabled(), true);
+    await page.locator("#stay-awake").check();
+    await page.locator("#control").uncheck();
+    assert.equal(await page.locator("#screen-off").isChecked(), false);
+    assert.equal(await page.locator("#stay-awake").isChecked(), false);
+    assert.equal(await page.locator("#screen-off").isDisabled(), true);
+    assert.equal(await page.locator("#stay-awake").isDisabled(), true);
+    assert.match(await page.locator("#command").textContent(), /--no-control/);
+    assert.doesNotMatch(await page.locator("#command").textContent(), /--turn-screen-off|--stay-awake/);
+    await page.locator("#start").click();
+    await page.waitForFunction(() => !document.getElementById("stop").hidden);
+    assert.equal(await page.evaluate(() => window.fixture.calls.filter((call) => call.method === "start").at(-1).payload.options.control), false);
+    await page.locator("#stop").click();
+    await page.waitForFunction(() => !document.getElementById("start").hidden);
+    await page.locator("#control").check();
+    assert.equal(await page.locator("#screen-off").isEnabled(), true);
+    assert.doesNotMatch(await page.locator("#command").textContent(), /--no-control/);
+    const launchesBeforeInvalid = await page.evaluate(() => window.fixture.calls.filter((call) => call.method === "start").length);
+    await page.locator("#bit-rate").fill("0");
+    await page.locator("#start").click();
+    assert.equal(await page.evaluate(() => window.fixture.calls.filter((call) => call.method === "start").length), launchesBeforeInvalid);
+    await page.locator("#bit-rate").fill("6");
+    await page.locator("#start").click();
+    await page.waitForFunction(() => !document.getElementById("stop").hidden);
+    await page.evaluate(() => window.fixture.crash());
+    await page.waitForFunction(() => !document.getElementById("error").hidden);
+    assert.match(await page.locator("#error-text").textContent(), /scrcpy berhenti/);
+    assert.equal(await page.locator("#logs-panel").getAttribute("open"), "");
+    await page.close();
+
+    const empty = await openFixture("empty");
+    assert.equal(await empty.locator("#start").isDisabled(), true);
+    assert.match(await empty.locator("#devices").textContent(), /Belum ada perangkat/);
+    assert.equal(await empty.locator("#devices").isDisabled(), true);
+    await empty.locator("#help").click();
+    assert.equal(await empty.locator("#help-dialog").isVisible(), true);
+    await checkReadability(empty);
+    assert.equal(await empty.locator("#author-link").textContent(), "github.com/reinharrt");
+    await empty.locator("#author-link").click();
+    assert.equal(await empty.evaluate(() => window.fixture.calls.at(-1).method), "open-author");
+    await empty.keyboard.press("Escape");
+    await empty.screenshot({ path: path.join(output, "empty-fixture.png"), fullPage: true });
+    await empty.close();
+
+    const unauthorized = await openFixture("unauthorized");
+    await unauthorized.locator("#devices").selectOption("TEST-PHONE-001");
+    assert.equal(await unauthorized.locator("#start").isDisabled(), true);
+    assert.match(await unauthorized.locator("#error-text").textContent(), /izinkan USB debugging/);
+    await unauthorized.locator("#devices").selectOption("192.168.1.24:5555");
+    assert.equal(await unauthorized.locator("#start").isEnabled(), true);
+    assert.match(await unauthorized.locator("#command").textContent(), /192\.168\.1\.24:5555/);
+    await unauthorized.close();
+
+    const missing = await openFixture("missing-engine");
+    assert.equal(await missing.locator("#start").isDisabled(), true);
+    assert.match(await missing.locator("#error-text").textContent(), /Pilih folder scrcpy/);
+    await missing.locator("#browse").click();
+    await missing.waitForFunction(() => !document.getElementById("start").disabled);
+    assert.match(await missing.locator("#engine-path").textContent(), /My Tools/);
+    await missing.close();
+
+    const failure = await openFixture("save-error");
+    await failure.locator("#preset").selectOption("seimbang");
+    await failure.waitForFunction(() => document.getElementById("save-state").textContent === "Gagal disimpan");
+    assert.match(await failure.locator("#error-text").textContent(), /akses ditolak/);
+    await failure.close();
+
+    for (const viewport of [{ width: 960, height: 760 }, { width: 1440, height: 900 }, { width: 800, height: 600 }, { width: 600, height: 425 }, { width: 760, height: 780 }]) {
+      const responsive = await openFixture("connected", viewport);
+      assert.equal(await responsive.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+      assert.equal(await responsive.locator("#start").isVisible(), true);
+      assert.equal(await responsive.locator("svg:visible").count(), 0);
+      assert.equal(await responsive.locator("#codec").isVisible(), false);
+      await checkReadability(responsive);
+      await responsive.locator("#start").scrollIntoViewIfNeeded();
+      const action = await responsive.locator("#start").boundingBox();
+      assert(action && action.x >= 0 && action.x + action.width <= viewport.width && action.height >= 44, "Primary action must remain reachable and readable");
+      await responsive.evaluate(() => window.scrollTo(0, 0));
+      await responsive.screenshot({ path: path.join(output, `layout-${viewport.width}.png`), fullPage: true });
+      await responsive.close();
+    }
+    assert.deepEqual(consoleErrors, []);
+    console.log("PASS: preset, manual controls, persistence, USB/Wi-Fi selection, unauthorized device, missing engine, failed save, start/stop, disconnect, safe logs, help dialog, responsive layouts.");
+    console.log("Browser fixtures simulate devices. Real ADB, Windows WebView2 and phone mirroring are not exercised by these UI checks.");
+    console.log("PASS: embedded Inter rendering, text at least 12px, primary controls at least 14px, computed text contrast at least 4.5:1, and reachable controls at 600px, 800px, 960px and 1440px widths.");
+
+    const logo = await browser.newPage({ viewport: { width: 256, height: 256 } });
+    const svg = fs.readFileSync(path.join(root, "ui/icons/monitor-smartphone.svg"), "utf8");
+    await logo.setContent(`<html><body style="margin:0;width:256px;height:256px;background:transparent;display:grid;place-items:center"><div style="background:#182526;border-radius:54px;width:256px;height:256px;color:#c0e4cb;display:grid;place-items:center">${svg.replace('width="24"','width="166"').replace('height="24"','height="166"')}</div></body></html>`);
+    await logo.screenshot({ path: path.join(root, "build/layar.png"), omitBackground: true });
+    await logo.close();
+  } finally { await browser.close(); }
+}
+main().catch((error) => { console.error(error); process.exitCode = 1; });

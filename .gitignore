@@ -1,0 +1,8 @@
+/build/
+/dist/
+/node_modules/
+/ui-test-results/
+/coverage.out
+/Layar-*.zip
+*.syso
+!cmd/layar/resource_windows_amd64.syso

@@ -8,6 +8,10 @@ A Windows frontend for [scrcpy](https://github.com/Genymobile/scrcpy). Connect a
 
 *The screenshot uses a simulated device. The app interface is in English.*
 
+## Why this exists
+
+scrcpy exposes many useful options through command-line flags. This project puts the common ones into a small Windows interface so device selection, display settings, and Wi-Fi setup are easier to find and repeat. It also explains common failures in the app, so users can see what to try next.
+
 ## Features
 
 - USB device selection and wireless ADB pairing, connection, and disconnection.

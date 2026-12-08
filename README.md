@@ -37,7 +37,7 @@ Device support varies for audio, video codecs, and UHID. If WebView2 is missing,
 
 ## Get started over USB
 
-1. Download `scrcpy-gui-1.3.1-Windows-x64.exe` from [Releases](https://github.com/reinharrt/scrcpy-gui/releases/latest).
+1. Download `scrcpy-gui-1.3.2-Windows-x64.exe` from [Releases](https://github.com/reinharrt/scrcpy-gui/releases/latest).
 2. Download the Windows x64 ZIP from the [official scrcpy releases](https://github.com/Genymobile/scrcpy/releases) and extract the entire package.
 3. Run scrcpy GUI. Click **Choose scrcpy folder** and select the extracted folder containing `scrcpy.exe`, `adb.exe`, `scrcpy-server`, and the included DLLs. Wait for **scrcpy setup successful**.
 4. Enable **USB debugging** in the phone's Developer options. Connect a USB data cable, unlock the phone, and allow this computer.
@@ -48,7 +48,7 @@ Keep the official package's files, licenses, and notices together. The GUI does 
 To check a download, compare the hash with the release's `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\scrcpy-gui-1.3.1-Windows-x64.exe -Algorithm SHA256
+Get-FileHash .\scrcpy-gui-1.3.2-Windows-x64.exe -Algorithm SHA256
 ```
 
 ## Connect over Wi-Fi
@@ -113,7 +113,7 @@ If the problem persists, [open a bug report](https://github.com/reinharrt/scrcpy
 
 Open **Settings > Theme** and choose **System**, **Light**, or **Dark**. The preference is saved automatically and can be changed during a session.
 
-Settings are saved in `%APPDATA%\scrcpy-gui\settings.json`. WebView2 data and component notices are stored in the same directory. On the first launch after upgrading, the app moves an existing legacy data folder to this location if the new folder does not exist. Close older copies of the app before upgrading. If both folders already exist, the app uses the new one without overwriting it. The GUI keeps up to 200 log entries in memory and does not modify the selected scrcpy installation.
+Settings are saved in `%APPDATA%\scrcpy-gui\settings.json`. WebView2 data and component notices are stored in the same directory. The GUI keeps up to 200 log entries in memory and does not modify the selected scrcpy installation.
 
 ## Build and contribute
 

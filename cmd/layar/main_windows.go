@@ -34,9 +34,9 @@ func main() {
 		alert(err.Error())
 		return
 	}
-	configDir, err = app.PrepareDataDirectory(configDir)
-	if err != nil {
-		alert(err.Error())
+	configDir = filepath.Join(configDir, "scrcpy-gui")
+	if err := os.MkdirAll(configDir, 0700); err != nil {
+		alert("Could not create the app data folder: " + err.Error())
 		return
 	}
 	if err := licenses.Write(filepath.Join(configDir, "licenses")); err != nil {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.2 - 2026-12-08
+
+- Remove legacy app data migration; initialize `%APPDATA%\scrcpy-gui` directly.
+- Remove the migration helper, its dedicated tests, and migration instructions from the current setup guide.
+
 ## 1.3.1 - 2026-12-08
 
 - Store settings, WebView2 data, and component notices under `%APPDATA%\scrcpy-gui`.

@@ -7,7 +7,7 @@ go test -race -shuffle=on ./...
 go vet ./...
 ```
 
-The subprocess fixture runs on Linux and uses temporary test scripts. No scrcpy installation or phone is needed for unit tests. Tests cover settings persistence, external runtime validation, device states, argument generation, read-only control, subprocess shutdown, license extraction, wireless command validation, exit-zero ADB failures, cancellation, and pairing-code redaction, legacy data migration, and existing-data preservation.
+The subprocess fixture runs on Linux and uses temporary test scripts. No scrcpy installation or phone is needed for unit tests. Tests cover settings persistence, external runtime validation, device states, argument generation, read-only control, subprocess shutdown, license extraction, wireless command validation, exit-zero ADB failures, cancellation, and pairing-code redaction.
 
 On Windows, `go test ./...` also checks native folder-dialog setup without displaying the dialog. It does not replace an interactive file-picker test or a physical-device session.
 

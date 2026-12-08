@@ -27,6 +27,8 @@ The tests use explicitly simulated devices. They check saved settings, presets, 
 
 Set `CHROMIUM_PATH` to an installed Chromium-compatible browser when needed. Screenshots are written to `ui-test-results` and are not included in Git.
 
+The browser fixtures use a loopback HTTP origin so mocked reload persistence does not depend on the browser's undefined `file:` storage behavior. This server exists only in the test runner. Desktop settings persistence is tested separately in Go. See [localStorage origin behavior](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage).
+
 Wireless ADB commands use validated address arguments and bounded subprocess contexts. Pairing codes go through standard input; the output parser handles ADB's inline pairing prompt. See the [ADB command implementation](https://android.googlesource.com/platform/packages/modules/adb/+/refs/heads/main/client/commandline.cpp) for the prompt and stdin behavior.
 
 ## Windows build

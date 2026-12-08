@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const http = require("node:http");
 const path = require("node:path");
-const { pathToFileURL } = require("node:url");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 
 const root = path.resolve(__dirname, "..");
@@ -61,6 +61,12 @@ async function checkReadability(page) {
 async function main() {
   fs.mkdirSync(output, { recursive: true });
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined, args: ["--no-sandbox"] });
+  const server = http.createServer((request, response) => {
+    if (request.url !== "/") { response.writeHead(404); response.end(); return; }
+    response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    response.end(fs.readFileSync(html));
+  });
+  let fixtureURL;
   const consoleErrors = [];
   async function openFixture(mode = "connected", viewport = { width: 1200, height: 850 }) {
     const page = await browser.newPage({ viewport });
@@ -124,12 +130,17 @@ async function main() {
         return Promise.resolve(null);
       };
     }, { mode });
-    await page.goto(pathToFileURL(html).href);
+    await page.goto(fixtureURL);
     await page.waitForFunction(() => window.fixture.calls.some((call) => call.method === "scan"));
     await page.waitForTimeout(80);
     return page;
   }
   try {
+    await new Promise((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(0, "127.0.0.1", resolve);
+    });
+    fixtureURL = `http://127.0.0.1:${server.address().port}/`;
     const page = await openFixture();
     await page.waitForFunction(() => !document.getElementById("start").disabled);
     assert.equal(await page.locator("#devices option").count(), 2);
@@ -287,6 +298,7 @@ async function main() {
     await themed.keyboard.press("Escape");
     assert.equal(await themed.locator("#settings-dialog").isVisible(), false);
     assert.equal(await themed.locator("#app-settings").evaluate((element) => element === document.activeElement), true);
+    assert.equal(await themed.evaluate(() => JSON.parse(localStorage.getItem("fixture-settings")).theme), "dark");
     await themed.reload();
     await themed.waitForFunction(() => document.getElementById("theme").value === "dark");
     assert.equal(await themed.locator("html").getAttribute("data-theme"), "dark");
@@ -365,6 +377,7 @@ async function main() {
     await wireless.screenshot({ path: path.join(output, "wireless-dark-fixture.png"), fullPage: true });
     await wireless.locator("#wireless-disconnect").click();
     await wireless.waitForFunction(() => document.getElementById("wireless-status").textContent.includes("disconnected"));
+    await wireless.waitForFunction(() => ![...document.getElementById("devices").options].some((option) => option.value === "192.168.1.70:37123") && !document.getElementById("wireless-connect").disabled);
     assert.equal(await wireless.locator("#devices option[value='192.168.1.70:37123']").count(), 0);
     await wireless.locator("#pairing-code").fill("123456");
     await wireless.keyboard.press("Escape");
@@ -409,6 +422,9 @@ async function main() {
     await logo.setContent(`<html><body style="margin:0;width:256px;height:256px;background:transparent;display:grid;place-items:center"><div style="background:#182526;border-radius:54px;width:256px;height:256px;color:#c0e4cb;display:grid;place-items:center">${svg.replace('width="24"','width="166"').replace('height="24"','height="166"')}</div></body></html>`);
     await logo.screenshot({ path: path.join(root, "build/layar.png"), omitBackground: true });
     await logo.close();
-  } finally { await browser.close(); }
+  } finally {
+    await browser.close();
+    if (server.listening) await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  }
 }
 main().catch((error) => { console.error(error); process.exitCode = 1; });

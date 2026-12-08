@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1 - 2026-12-08
+
+- Store settings, WebView2 data, and component notices under `%APPDATA%\scrcpy-gui`.
+- Move an existing legacy data folder on first launch when the new folder does not exist.
+- Preserve current data when both locations already exist and report migration failures.
+
 ## 1.3.0 - 2026-12-08
 
 - Rename the app to scrcpy GUI, including Windows metadata and executable filenames.

@@ -12,7 +12,7 @@ Start with the app's **Help** dialog and **Session logs**. The GUI translates re
 | Not a valid Win32 application | Use the Windows x64 release on Windows 11 x64. A Linux executable or another architecture will not run. |
 | WebView2 Runtime unavailable | Install Microsoft's WebView2 Evergreen Runtime and reopen the app. |
 | Unknown scrcpy option | Update the full official scrcpy package and select its directory again. Development targets scrcpy 5.0.1. |
-| Settings cannot be saved | Check write access and free space in `%APPDATA%\Layar`. The app's save status will report failure rather than claiming the change was saved. |
+| Settings cannot be saved | Check write access and free space in `%APPDATA%\scrcpy-gui`. The app's save status will report failure rather than claiming the change was saved. |
 
 ## USB and device selection
 

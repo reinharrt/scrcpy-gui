@@ -18,7 +18,7 @@ Plus Jakarta Sans by Tokotype is embedded under the SIL Open Font License 1.1. L
 
 ## Release checks
 
-Before a release, verify that only the scrcpy GUI executable and its checksum are attached. Do not attach a scrcpy download, copy runtime files into the source tree, or include private SSH keys or credentials. The app writes its own component notices to `%APPDATA%\Layar\licenses` and does not modify the selected scrcpy folder.
+Before a release, verify that only the scrcpy GUI executable and its checksum are attached. Do not attach a scrcpy download, copy runtime files into the source tree, or include private SSH keys or credentials. The app writes its own component notices to `%APPDATA%\scrcpy-gui\licenses` and does not modify the selected scrcpy folder.
 
 ## Sources reviewed
 

@@ -34,9 +34,8 @@ func main() {
 		alert(err.Error())
 		return
 	}
-	// Retain the original directory so upgrades keep settings and WebView2 data.
-	configDir = filepath.Join(configDir, "Layar")
-	if err := os.MkdirAll(configDir, 0700); err != nil {
+	configDir, err = app.PrepareDataDirectory(configDir)
+	if err != nil {
 		alert(err.Error())
 		return
 	}

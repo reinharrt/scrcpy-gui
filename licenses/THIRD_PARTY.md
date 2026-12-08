@@ -24,4 +24,4 @@ See [Licensing and packaging](docs/LICENSING.md) for the reviewed sources and pa
 
 The app icon is a rendering of Lucide's monitor-smartphone artwork. Font copyright and license notices are retained. Microsoft supplies the WebView2 Evergreen Runtime separately; scrcpy GUI includes only the loader SDK component.
 
-The compiled app embeds these notices and writes copies to `%APPDATA%\Layar\licenses`. scrcpy GUI's own source is covered by [MIT](LICENSE). Third-party components keep their original licenses.
+The compiled app embeds these notices and writes copies to `%APPDATA%\scrcpy-gui\licenses`. scrcpy GUI's own source is covered by [MIT](LICENSE). Third-party components keep their original licenses.

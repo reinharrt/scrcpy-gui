@@ -4,5 +4,6 @@
 /ui-test-results/
 /coverage.out
 /Layar-*.zip
+/scrcpy-gui-*.zip
 *.syso
 !cmd/layar/resource_windows_amd64.syso

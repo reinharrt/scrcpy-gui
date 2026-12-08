@@ -50,7 +50,7 @@ async function checkReadability(page) {
       const ratio = (light + 0.05) / (dark + 0.05);
       if (ratio < 4.5) problems.push(`${text}: contrast ${ratio.toFixed(2)}:1`);
     }
-    for (const element of document.querySelectorAll("select, input[type=number], .field label, .form-row label, .check-option, .primary-button, .stop-button")) {
+    for (const element of document.querySelectorAll("select, input[type=number], input[type=text], input[type=password], .field label, .form-row label, .check-option, .primary-button, .stop-button")) {
       if (element.getClientRects().length && Number.parseFloat(getComputedStyle(element).fontSize) < 14) problems.push(`${element.id || element.textContent.trim()}: primary control below 14px`);
     }
     return problems;
@@ -71,6 +71,7 @@ async function main() {
       const state = { settings: { toolPath: "", serial: "", theme: "system", options: defaults }, tools: { scrcpy: "C:\\Tools\\scrcpy\\scrcpy.exe", adb: "C:\\Tools\\scrcpy\\adb.exe", version: "scrcpy 5.0.1 <https://github.com/Genymobile/scrcpy>", error: "" }, running: false, stopping: false, activeSerial: "", startedAt: 0, lastError: "", logs: [] };
       let engineMissing = ["missing-engine", "invalid-engine", "broken-engine"].includes(mode);
       let saveFails = mode === "save-error";
+      let scanFails = mode === "scan-error";
       state.settings.toolPath = state.tools.scrcpy;
       if (mode === "persisted-theme") {
         const saved = localStorage.getItem("fixture-settings");
@@ -78,7 +79,7 @@ async function main() {
       }
       if (engineMissing) { state.settings.toolPath = ""; state.tools = { scrcpy: "", adb: "", version: "", error: "Choose the extracted scrcpy folder." }; }
       const devices = mode === "empty" ? [] : [{ serial: "TEST-PHONE-001", name: "Pixel 8", state: mode === "unauthorized" ? "unauthorized" : "device", connection: "USB" }, { serial: "192.168.1.24:5555", name: "Galaxy A52", state: "device", connection: "Wi-Fi" }];
-      window.fixture = { state, devices, calls: [], crash() { state.running = false; state.lastError = "scrcpy stopped. Check the logs for details."; state.logs.push({ id: 2, time: "12:00:01", level: "error", text: "ERROR: Device disconnected" }); }, recoverSave() { saveFails = false; } };
+      window.fixture = { state, devices, calls: [], crash() { state.running = false; state.lastError = "scrcpy stopped. Check the logs for details."; state.logs.push({ id: 2, time: "12:00:01", level: "error", text: "ERROR: Device disconnected" }); }, recoverSave() { saveFails = false; }, recoverScan() { scanFails = false; } };
       window.nativeRequest = (_token, id, method, payload) => {
         window.fixture.calls.push({ method, payload: structuredClone(payload) });
         setTimeout(() => {
@@ -86,7 +87,7 @@ async function main() {
           let error = "";
           switch (method) {
             case "state": value = state; break;
-            case "scan": if (engineMissing) error = state.tools.error; else if (mode === "broken-engine") { state.tools.error = "Could not run scrcpy: missing DLL."; error = state.tools.error; } else value = { devices, state }; break;
+            case "scan": if (scanFails) error = "ADB timed out. Check the cable and USB debugging permission."; else if (engineMissing) error = state.tools.error; else if (mode === "broken-engine") { state.tools.error = "Could not run scrcpy: missing DLL."; error = state.tools.error; } else value = { devices, state }; break;
             case "save":
               if (saveFails) { error = "Could not save settings: access denied."; break; }
               if (mode === "invalid-engine") { error = "The selected folder does not contain a valid scrcpy.exe."; break; }
@@ -99,6 +100,21 @@ async function main() {
               state.settings = payload; state.running = true; state.activeSerial = payload.serial; state.startedAt = Date.now();
               state.logs = [{ id: 1, time: "12:00:00", level: "info", text: "INFO: Renderer started <img src=x onerror=alert(1)>" }]; value = state; break;
             case "stop": state.running = false; break;
+            case "wireless-pair":
+              if (payload.code !== "123456") error = "Pairing failed. Open Pair device with pairing code again and use its current pairing address and code.";
+              else value = "Pairing successful. Connect using the address on the main Wireless debugging screen. The connection port is different from the pairing port.";
+              break;
+            case "wireless-connect":
+              if (mode === "wireless-error") { error = "The phone refused the connection. Enable Wireless debugging and use the current connection address from its main screen. The pairing port is different."; break; }
+              if (mode !== "wireless-discovery") devices.push({ serial: payload.address, name: "Wireless test phone", state: mode === "wireless-offline" ? "offline" : "device", connection: "Wi-Fi" });
+              value = "ADB connection established. Check the Device list for a ready phone before starting mirroring.";
+              break;
+            case "wireless-disconnect": {
+              const index = devices.findIndex((device) => device.serial === payload.address);
+              if (index >= 0) devices.splice(index, 1);
+              value = "The wireless ADB connection was disconnected.";
+              break;
+            }
             case "open-author": value = null; break;
             case "browse": value = engineMissing ? "C:\\My Tools\\scrcpy.exe" : ""; break;
             default: error = "Unknown mock method";
@@ -319,8 +335,72 @@ async function main() {
     await checkReadability(themeFailure);
     await themeFailure.close();
 
+    const wireless = await openFixture();
+    assert.equal(await wireless.title(), "scrcpy GUI");
+    assert.equal(await wireless.locator("h1").textContent(), "scrcpy GUI");
+    await wireless.locator("#wireless").click();
+    await wireless.locator("#pairing-panel > summary").click();
+    await wireless.locator("#pairing-address").fill("192.168.1.70:40321");
+    await wireless.locator("#pairing-code").fill("123");
+    await wireless.locator("#wireless-pair").click();
+    assert.equal(await wireless.evaluate(() => window.fixture.calls.some((call) => call.method === "wireless-pair")), false);
+    await wireless.locator("#pairing-code").fill("654321");
+    await wireless.locator("#wireless-pair").click();
+    await wireless.waitForFunction(() => document.getElementById("wireless-status").textContent.startsWith("Pairing failed"));
+    assert.equal(await wireless.locator("#pairing-code").inputValue(), "");
+    await wireless.locator("#pairing-code").fill("123456");
+    await wireless.locator("#wireless-pair").click();
+    await wireless.waitForFunction(() => document.getElementById("wireless-status").textContent.startsWith("Pairing successful"));
+    assert.equal(await wireless.locator("#pairing-code").inputValue(), "");
+    await checkReadability(wireless);
+    await wireless.locator("#wireless-address").fill("192.168.1.70:37123");
+    await wireless.locator("#wireless-connect").click();
+    await wireless.waitForFunction(() => document.getElementById("wireless-status").textContent.startsWith("Phone is ready"));
+    assert.equal(await wireless.locator("#devices").inputValue(), "192.168.1.70:37123");
+    assert.doesNotMatch(await wireless.evaluate(() => JSON.stringify(window.fixture.state.settings)), /123456|654321/);
+    await wireless.screenshot({ path: path.join(output, "wireless-fixture.png"), fullPage: true });
+    await wireless.emulateMedia({ colorScheme: "dark" });
+    await wireless.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+    await checkReadability(wireless);
+    await wireless.screenshot({ path: path.join(output, "wireless-dark-fixture.png"), fullPage: true });
+    await wireless.locator("#wireless-disconnect").click();
+    await wireless.waitForFunction(() => document.getElementById("wireless-status").textContent.includes("disconnected"));
+    assert.equal(await wireless.locator("#devices option[value='192.168.1.70:37123']").count(), 0);
+    await wireless.locator("#pairing-code").fill("123456");
+    await wireless.keyboard.press("Escape");
+    await wireless.waitForFunction(() => !document.getElementById("wireless-dialog").open && document.getElementById("pairing-code").value === "");
+    assert.equal(await wireless.locator("#pairing-code").inputValue(), "");
+    assert.equal(await wireless.locator("#wireless-dialog").isVisible(), false);
+    await wireless.locator("#start").click();
+    await wireless.waitForFunction(() => !document.getElementById("stop").hidden);
+    assert.equal(await wireless.locator("#wireless").isDisabled(), true);
+    await wireless.close();
+
+    for (const mode of ["wireless-error", "wireless-offline", "wireless-discovery"]) {
+      const unavailable = await openFixture(mode);
+      await unavailable.locator("#wireless").click();
+      await unavailable.locator("#wireless-address").fill("192.168.1.70:37123");
+      await unavailable.locator("#wireless-connect").click();
+      await unavailable.waitForFunction((mode) => {
+        const text = document.getElementById("wireless-status").textContent;
+        return !document.getElementById("wireless-connect").disabled && text.includes(mode === "wireless-error" ? "refused" : mode === "wireless-offline" ? "not ready" : "choose your Wi-Fi device");
+      }, mode);
+      if (mode === "wireless-error") assert.match(await unavailable.locator("#wireless-status").textContent(), /refused.*connection port|refused.*connection address/);
+      else assert.equal(await unavailable.locator("#start").isDisabled(), true);
+      if (mode === "wireless-offline") assert.match(await unavailable.locator("#wireless-status").textContent(), /not ready/);
+      if (mode === "wireless-discovery") assert.match(await unavailable.locator("#wireless-status").textContent(), /choose your Wi-Fi device/);
+      await unavailable.close();
+    }
+
+    const scanFailure = await openFixture("scan-error");
+    assert.equal(await scanFailure.locator("#start").isDisabled(), true);
+    await scanFailure.evaluate(() => window.fixture.recoverScan());
+    await scanFailure.locator("#scan").click();
+    await scanFailure.waitForFunction(() => !document.getElementById("start").disabled);
+    await scanFailure.close();
+
     assert.deepEqual(consoleErrors, []);
-    console.log("PASS: preset, manual controls, persistence, USB/Wi-Fi selection, unauthorized device, missing engine, failed save, start/stop, disconnect, safe logs, help dialog, responsive layouts, setup confirmation, theme persistence, system theme changes, UHID input, and actionable input errors.");
+    console.log("PASS: preset, manual controls, persistence, USB/Wi-Fi selection, unauthorized device, missing engine, failed save, start/stop, disconnect, safe logs, help dialog, responsive layouts, setup confirmation, theme persistence, system theme changes, UHID input, actionable input errors, wireless pairing/connect/disconnect, rejected pairing codes, and scan recovery.");
     console.log("Browser fixtures simulate devices. Real ADB, Windows WebView2 and phone mirroring are not exercised by these UI checks.");
     console.log("PASS: embedded Plus Jakarta Sans rendering, text at least 12px, primary controls at least 14px, computed text contrast at least 4.5:1, and reachable controls at 600px, 800px, 960px and 1440px widths.");
 

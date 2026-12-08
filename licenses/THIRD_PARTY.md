@@ -1,16 +1,16 @@
 # Third-party notices
 
-Layar is an independent Windows frontend. It is not an official Genymobile product and is not affiliated with the projects listed below.
+scrcpy GUI is an independent Windows frontend. It is not an official Genymobile product and is not affiliated with the projects listed below.
 
 ## External runtime
 
 [scrcpy](https://github.com/Genymobile/scrcpy) is developed by Genymobile and contributors and is licensed under [Apache-2.0](https://github.com/Genymobile/scrcpy/blob/v5.0.1/LICENSE).
 
-Layar does not distribute scrcpy, ADB, FFmpeg, SDL, libusb, the scrcpy server, or their runtime archives. Install the official Windows package separately and select its extracted directory in the app. Keep that package's files, licenses, and notices together. The MIT license for Layar does not replace the licenses of an external installation.
+scrcpy GUI does not distribute scrcpy, ADB, FFmpeg, SDL, libusb, the scrcpy server, or their runtime archives. Install the official Windows package separately and select its extracted directory in the app. Keep that package's files, licenses, and notices together. The MIT license for scrcpy GUI does not replace the licenses of an external installation.
 
 See [Licensing and packaging](docs/LICENSING.md) for the reviewed sources and packaging policy.
 
-## Components shipped with Layar
+## Components shipped with scrcpy GUI
 
 | Component | Use | License notice |
 | --- | --- | --- |
@@ -22,6 +22,6 @@ See [Licensing and packaging](docs/LICENSING.md) for the reviewed sources and pa
 | [Lucide](https://lucide.dev/) | Copy icon and app icon artwork | [ISC and Feather MIT notices](licenses/Lucide.txt) |
 | [Go](https://go.dev/) | Compiled runtime | [BSD-style](licenses/Go.txt) |
 
-The app icon is a rendering of Lucide's monitor-smartphone artwork. Font copyright and license notices are retained. Microsoft supplies the WebView2 Evergreen Runtime separately; Layar includes only the loader SDK component.
+The app icon is a rendering of Lucide's monitor-smartphone artwork. Font copyright and license notices are retained. Microsoft supplies the WebView2 Evergreen Runtime separately; scrcpy GUI includes only the loader SDK component.
 
-The compiled app embeds these notices and writes copies to `%APPDATA%\Layar\licenses`. Layar's own source is covered by [MIT](LICENSE). Third-party components keep their original licenses.
+The compiled app embeds these notices and writes copies to `%APPDATA%\Layar\licenses`. scrcpy GUI's own source is covered by [MIT](LICENSE). Third-party components keep their original licenses.

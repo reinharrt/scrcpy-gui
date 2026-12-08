@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
-<title>Layar | scrcpy</title>
+<title>scrcpy GUI</title>
 <style>/* APP_STYLE */</style>
 </head>
 <body>
 <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><!-- ICONS --></svg>
 <div class="app-shell">
-  <header class="toolbar"><h1>Mirroring</h1><nav aria-label="App"><button id="app-settings" class="quiet-button">Settings</button><button id="help" class="quiet-button">Help</button></nav></header>
+  <header class="toolbar"><h1>scrcpy GUI</h1><nav aria-label="App"><button id="app-settings" class="quiet-button">Settings</button><button id="help" class="quiet-button">Help</button></nav></header>
   <main>
     <div id="error" class="error-notice" role="alert" hidden><span id="error-text"></span><button id="dismiss-error" class="quiet-button">Close</button></div>
     <p id="setup-notice" class="success-notice" role="status" hidden></p>
     <section class="device-section" aria-labelledby="device-heading">
-      <div class="device-heading"><label id="device-heading" for="devices">Device</label><button id="browse" class="quiet-button">Choose scrcpy folder</button></div>
+      <div class="device-heading"><label id="device-heading" for="devices">Device</label><div class="device-actions"><button id="wireless" class="quiet-button">Connect over Wi-Fi</button><button id="browse" class="quiet-button">Choose scrcpy folder</button></div></div>
       <div class="device-toolbar"><select id="devices" aria-describedby="device-hint"><option value="">No devices found</option></select><button id="scan"><span>Refresh</span></button></div>
       <p id="device-hint" class="hint">Enable USB debugging, connect your phone, and allow the connection.</p>
       <p id="setup-hint" class="hint">Extract the official scrcpy Windows ZIP first. Choose the extracted folder containing scrcpy.exe, adb.exe, and scrcpy-server.</p>
@@ -47,7 +47,7 @@
             <label class="check-option" for="fullscreen"><input id="fullscreen" name="fullscreen" type="checkbox"><span>Start in fullscreen</span></label>
             <div class="engine-settings"><div class="engine-heading"><strong id="engine-version">Checking scrcpy</strong></div><p id="engine-path" class="engine-path">Choose the scrcpy installation folder</p></div>
             <details id="command-panel" class="command-panel"><summary>scrcpy command</summary><div class="command-row"><code id="command"></code><button id="copy-command" type="button" class="icon-button" aria-label="Copy command" title="Copy command"><svg class="icon"><use href="#icon-copy"/></svg></button></div></details>
-            <p class="version">Layar 1.2.1</p>
+            <p class="version">scrcpy GUI 1.3.0</p>
           </div>
         </details>
       </fieldset>
@@ -56,6 +56,29 @@
   </main>
   <footer class="action-bar"><div class="session-info" aria-live="polite"><div><strong id="session-label">Waiting for a device</strong><span id="elapsed" hidden>00:00</span></div><p id="session-hint">scrcpy opens in a separate window.</p></div><button id="start" class="primary-button" disabled><span>Start mirroring</span></button><button id="stop" class="stop-button" hidden><span>Stop session</span></button></footer>
 </div>
+<dialog id="wireless-dialog" aria-labelledby="wireless-heading">
+  <div class="dialog-heading"><h2 id="wireless-heading">Connect over Wi-Fi</h2><button id="close-wireless" class="quiet-button">Close</button></div>
+  <p>Connect your PC and phone to the same Wi-Fi network. On Android 11 or later, enable <strong>Wireless debugging</strong> in Developer options.</p>
+  <fieldset id="wireless-fields">
+    <form id="wireless-connect-form">
+      <div class="field"><label for="wireless-address">Connection address</label><input id="wireless-address" type="text" required maxlength="256" placeholder="192.168.1.10:37123" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="wireless-address-hint"></div>
+      <p id="wireless-address-hint" class="hint">Use the IP address and port on the main Wireless debugging screen.</p>
+      <div class="wireless-buttons"><button id="wireless-connect" type="submit" class="primary-button">Connect</button><button id="wireless-disconnect" type="button">Disconnect</button></div>
+    </form>
+    <details id="pairing-panel">
+      <summary>Pair a new device</summary>
+      <p class="hint">On the phone, open Pair device with pairing code and keep it open. Its pairing port is different from the connection port above.</p>
+      <form id="wireless-pair-form">
+        <div class="field-grid">
+          <div class="field"><label for="pairing-address">Pairing address</label><input id="pairing-address" type="text" required maxlength="256" placeholder="192.168.1.10:40321" spellcheck="false" autocomplete="off" autocapitalize="off"></div>
+          <div class="field"><label for="pairing-code">Six-digit pairing code</label><input id="pairing-code" type="password" required minlength="6" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" autocomplete="off"></div>
+        </div>
+        <button id="wireless-pair" type="submit">Pair device</button>
+      </form>
+    </details>
+  </fieldset>
+  <p id="wireless-status" class="wireless-status" role="status" hidden></p>
+</dialog>
 <dialog id="settings-dialog" aria-labelledby="settings-heading">
   <div class="dialog-heading"><h2 id="settings-heading">Settings</h2><button id="close-settings" class="quiet-button">Close</button></div>
   <div class="field"><label for="theme">Theme</label><select id="theme" aria-describedby="theme-hint"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
@@ -73,8 +96,17 @@
   <p>Enable <strong>Control from PC</strong> before starting, then click inside the separate scrcpy window to control your phone.</p>
   <p>On Xiaomi, Redmi, and POCO phones, standard input may need <strong>USB debugging (Security Settings)</strong> in Developer options. Enable it if available, then reboot the phone. This permission is separate from USB debugging. An <strong>INJECT_EVENTS</strong> error in the logs indicates that Android blocked input.</p>
   <p>Alternatively, stop the session and try <strong>Advanced options &gt; Input mode &gt; Physical keyboard and mouse (UHID)</strong>. In UHID mode, press Alt or Super to release the mouse. You may need to set your physical keyboard layout on the phone. Older Android devices may not support UHID.</p>
-  <p>Devices already connected through ADB Wi-Fi also appear in the list. Use ADB separately for wireless pairing.</p>
-  <p>Layar uses your existing scrcpy installation. It does not include scrcpy or ADB. Netflix and other protected video may appear black because of DRM.</p>
+  <h3>Wireless connection</h3>
+  <p>Use <strong>Connect over Wi-Fi</strong>. On Android 11 or later, pair a new device using the address and six-digit code from the phone's pairing dialog. Then connect using the address on the main Wireless debugging screen. These ports are different and may change.</p>
+  <details id="help-errors"><summary>Common problems</summary><dl>
+    <dt>No devices found</dt><dd>Use a USB data cable, unlock the phone, allow USB debugging, then Refresh. For Wi-Fi, check Wireless debugging and connect using its current address.</dd>
+    <dt>Unauthorized or offline</dt><dd>Allow this computer on the phone. Reconnect USB, or pair and connect again over Wi-Fi, then Refresh.</dd>
+    <dt>Pairing failed</dt><dd>Open Pair device with pairing code again. Use its current pairing address and code, and keep the phone dialog open. Pairing does not replace the Connect step.</dd>
+    <dt>Connection refused or timed out</dt><dd>Use the connection port from the main Wireless debugging screen. Keep both devices on the same Wi-Fi network. A VPN, firewall, or guest network may block the connection.</dd>
+    <dt>scrcpy closes immediately</dt><dd>Check Session logs. Keep the full Windows x64 package and its DLLs together. If the encoder fails, use H.264 and the Low usage preset.</dd>
+    <dt>No audio or protected video is black</dt><dd>Audio requires Android 11 or later and device support. Retry with Audio on PC turned off. DRM-protected content, including Netflix, may remain black.</dd>
+  </dl></details>
+  <p>scrcpy GUI uses your existing scrcpy installation. It does not include scrcpy or ADB. Netflix and other protected video may appear black because of DRM.</p>
   <p class="author-credit">Created by <strong>reinharrt</strong><br><button id="author-link" class="link-button">github.com/reinharrt</button></p><button id="help-done" class="primary-button">Got it</button>
 </dialog>
 <div id="toast" class="toast" role="status" hidden></div>

@@ -1,63 +1,119 @@
-# Layar
+# scrcpy GUI
 
-A Windows frontend for [scrcpy](https://github.com/Genymobile/scrcpy). Choose an Android device, adjust display quality, and mirror or control it from your PC.
+A Windows frontend for [scrcpy](https://github.com/Genymobile/scrcpy). Connect an Android phone over USB or Wi-Fi, choose display settings, and control it with your PC's mouse and keyboard.
 
-**[Download Layar for Windows x64](https://github.com/reinharrt/scrcpy-gui/releases/latest)**
+**[Download for Windows x64](https://github.com/reinharrt/scrcpy-gui/releases/latest)**
 
-![Layar settings window](docs/images/main-window.png)
+![scrcpy GUI on Windows](docs/images/main-window.png)
 
-*Screenshot uses a simulated device. The app interface is in English.*
+*The screenshot uses a simulated device. The app interface is in English.*
+
+## Features
+
+- USB device selection and wireless ADB pairing, connection, and disconnection.
+- Resolution, frame rate, bitrate, and H.264, H.265, or AV1 video settings.
+- Mouse and keyboard control, optional UHID input, and read-only mirroring.
+- Audio forwarding, screen-off, stay-awake, fullscreen, and always-on-top options.
+- System, light, and dark themes with a locally embedded Plus Jakarta Sans font.
+- Saved preferences, session logs, and recovery instructions for common errors.
+
+The phone opens in a separate scrcpy window. This app is an independent frontend, not an official Genymobile product. **scrcpy and ADB are installed separately.**
 
 ## Requirements
 
-- Windows 11 x64.
-- A separate [official scrcpy Windows installation](https://github.com/Genymobile/scrcpy/blob/master/doc/windows.md). Development targets scrcpy 5.0.1.
-- USB debugging enabled on the Android device, or an existing ADB Wi-Fi connection.
-- Microsoft WebView2 Evergreen Runtime, normally included with Windows 11. If missing, install it from [Microsoft](https://developer.microsoft.com/en-us/microsoft-edge/webview2/).
+| Component | Requirement |
+| --- | --- |
+| PC | Windows 11 x64 |
+| scrcpy | Complete official Windows x64 package; development targets scrcpy 5.0.1 |
+| Phone | Android 5.0 or later for standard mirroring; Android 11 or later for wireless pairing and audio forwarding |
+| Connection | USB debugging authorized on the phone, or an ADB connection over the same Wi-Fi network |
+| WebView2 | Microsoft Edge WebView2 Evergreen Runtime, normally included with Windows 11 |
 
-Layar does not include or download scrcpy, ADB, the scrcpy server, or their supporting DLLs.
+Device support varies for audio, video codecs, and UHID. If WebView2 is missing, install it from [Microsoft](https://developer.microsoft.com/en-us/microsoft-edge/webview2/).
 
-## Get started
+## Get started over USB
 
-1. Download and extract the Windows x64 package from the [official scrcpy releases](https://github.com/Genymobile/scrcpy/releases).
-2. Keep the whole package together, including `scrcpy.exe`, `adb.exe`, `scrcpy-server`, DLLs, and license files.
-3. Run `Layar-1.2.1-Windows-x64.exe`. Click **Choose scrcpy folder** and select that extracted directory. Wait for **scrcpy setup successful** before continuing.
-4. Connect your phone, unlock it, and approve the USB debugging prompt.
-5. Click **Refresh**, select the device, then **Start mirroring**.
+1. Download `scrcpy-gui-1.3.0-Windows-x64.exe` from [Releases](https://github.com/reinharrt/scrcpy-gui/releases/latest).
+2. Download the Windows x64 ZIP from the [official scrcpy releases](https://github.com/Genymobile/scrcpy/releases) and extract the entire package.
+3. Run scrcpy GUI. Click **Choose scrcpy folder** and select the extracted folder containing `scrcpy.exe`, `adb.exe`, `scrcpy-server`, and the included DLLs. Wait for **scrcpy setup successful**.
+4. Enable **USB debugging** in the phone's Developer options. Connect a USB data cable, unlock the phone, and allow this computer.
+5. Click **Refresh**, choose the phone, and click **Start mirroring**.
 
-The phone appears in a separate scrcpy window. Use **Stop session** or close that window to stop. Closing Layar also stops the session it launched.
+Keep the official package's files, licenses, and notices together. The GUI does not bundle or download scrcpy, ADB, the server, or their supporting DLLs.
 
-## Controls
+To check a download, compare the hash with the release's `SHA256SUMS.txt`:
 
-**Control from PC** enables mouse and keyboard input in the scrcpy window. Clear it for read-only mirroring. Stop the session before changing its settings. Click inside the separate scrcpy window to send mouse and keyboard input to the phone.
+```powershell
+Get-FileHash .\scrcpy-gui-1.3.0-Windows-x64.exe -Algorithm SHA256
+```
 
-If input is blocked and the logs mention `INJECT_EVENTS`, enable **USB debugging (Security Settings)** in the phone's Developer options if available, then reboot the phone. This permission is separate from USB debugging. Alternatively, stop the session and select **Advanced options > Input mode > Physical keyboard and mouse (UHID)**. Press Alt or Super to release the mouse in UHID mode. Configure the physical keyboard layout on the phone if needed. Older Android devices may not support UHID. See the [official prerequisites](https://github.com/Genymobile/scrcpy#prerequisites) and [mouse input documentation](https://github.com/Genymobile/scrcpy/blob/v5.0.1/doc/mouse.md).
+## Connect over Wi-Fi
 
-**Audio on PC** forwards device audio when supported. Audio capture requires Android 11 or newer.
+### Android 11 or later
 
-| Preset | Maximum longest edge | Maximum FPS | Video bitrate |
+1. Connect the phone and PC to the same Wi-Fi network. Enable **Wireless debugging** in the phone's Developer options.
+2. In the app, click **Connect over Wi-Fi**. For a new computer, expand **Pair a new device**. On the phone, open **Pair device with pairing code** and enter that dialog's **pairing address** and **six-digit code** in the app. Keep the phone dialog open, then click **Pair device**.
+3. Return to the phone's main **Wireless debugging** screen. Enter its **connection address** in the app and click **Connect**. The pairing and connection ports are different and may change.
+4. Once the device is ready, close the dialog and click **Start mirroring**. If ADB lists the phone under a discovery name instead of the entered address, choose the Wi-Fi device in the Device list first.
+
+The GUI clears the pairing code after each submitted attempt and does not save it in settings or session logs. ADB manages the paired computer's authorization. Already connected wireless devices also appear after **Refresh**. Use **Disconnect** with the connection address to disconnect that device after stopping the session.
+
+### Older Android versions or an existing TCP/IP setup
+
+An initial authorized USB connection is required to enable legacy TCP/IP debugging. From the extracted scrcpy directory:
+
+```powershell
+.\adb.exe devices
+.\adb.exe -s DEVICE_SERIAL tcpip 5555
+```
+
+Replace `DEVICE_SERIAL` with the phone's serial from the first command. Find the phone's Wi-Fi IP address, then use **Connect over Wi-Fi** with `PHONE_IP:5555`. Keep both devices on a trusted local network.
+
+See [Android's wireless ADB documentation](https://developer.android.com/tools/adb#wireless) and [scrcpy's connection guide](https://github.com/Genymobile/scrcpy/blob/v5.0.1/doc/connection.md).
+
+## Controls and quality
+
+Enable **Control from PC**, start mirroring, then **click inside the scrcpy window** to send mouse and keyboard input to the phone. Clear that option for read-only mirroring. Stop the session before changing mirroring settings or wireless connections.
+
+On some Xiaomi, Redmi, and POCO phones, standard input requires **USB debugging (Security Settings)** as well as regular USB debugging. Enable it if available, then reboot the phone. Alternatively, try **Advanced options > Input mode > Physical keyboard and mouse (UHID)**. In UHID mode, press Alt or Super to release the mouse and configure the phone's physical keyboard layout if needed.
+
+| Preset | Longest screen edge | Maximum FPS | Video bitrate |
 | --- | --- | --- | --- |
 | Low usage | 1024 px | 30 | 4 Mbps |
 | Balanced | 1600 px | 60 | 8 Mbps |
 | High quality | 1920 px | 60 | 12 Mbps |
 
-Resolution preserves the phone's aspect ratio. A 1280 px limit does not force 1280 x 720. FPS values are limits, not live measurements. Resolution, FPS, and bitrate can also be set manually.
+Resolution preserves the phone's aspect ratio. A 1280 px limit does not force 1280 x 720. FPS values are limits, not live measurements. You can adjust these values manually. Screen-off and stay-awake require control to be enabled.
 
-**Advanced options** contains H.264, H.265 and AV1 codec selection, screen-off, stay-awake, always-on-top, and fullscreen options. Codec support depends on the device. Screen-off and stay-awake require control to be enabled.
+Use **Stop session**, close the scrcpy window, or close the GUI to end the session launched by the app.
 
-## Appearance
+## Troubleshooting
 
-Open **Settings > Theme** and choose **System**, **Light**, or **Dark**. System follows your Windows appearance and updates when it changes. The theme is saved automatically and can be changed during mirroring.
+The app explains recognized errors and keeps technical output in **Session logs**. The **Help** dialog also lists common recovery steps.
 
-## Local data
+| Problem | First thing to check |
+| --- | --- |
+| No devices found | Use a data-capable USB cable, authorize debugging, or connect over Wi-Fi, then Refresh. |
+| Unauthorized or offline | Unlock the phone, approve this computer, and reconnect. For Wi-Fi, check the current address and authorization. |
+| Pairing failed | Reopen the phone's pairing dialog and use its fresh pairing port and six-digit code. |
+| Wi-Fi refused or timed out | Use the connection port from the main Wireless debugging screen; check the network, VPN, and firewall. |
+| Picture works, input does not | Enable Control from PC, click the scrcpy window, then check Android input permissions or try UHID. |
+| scrcpy closes immediately | Read Session logs. Check the complete x64 installation and try H.264 with Low usage if encoding fails. |
+| No audio or protected video is black | Check Android and device support. DRM-protected video, including Netflix, may remain black. |
 
-Settings are saved automatically in `%APPDATA%\Layar\settings.json`. WebView2 data and component license notices are stored in the same Layar directory. Logs are held in memory and limited to 200 entries.
+See the [full troubleshooting guide](docs/TROUBLESHOOTING.md) for additional errors, including missing DLLs, ADB version conflicts, unsupported options, and save failures.
 
-Layar launches the selected external installation without copying or modifying its files. It does not install an Android app. Devices already connected through ADB Wi-Fi also appear in the device list; wireless pairing is handled separately through ADB.
+If the problem persists, [open a bug report](https://github.com/reinharrt/scrcpy-gui/issues/new/choose) with app and scrcpy versions, Windows and Android versions, connection type, reproduction steps, and relevant logs. Remove pairing codes and personal information before posting.
 
-## Build from source
+## Appearance and local data
 
-Use Go 1.26.4 or newer. Release builds use the current stable Go toolchain recorded in their release notes.
+Open **Settings > Theme** and choose **System**, **Light**, or **Dark**. The preference is saved automatically and can be changed during a session.
+
+For compatibility with releases previously named Layar, settings remain in `%APPDATA%\Layar\settings.json`. WebView2 data and component notices are stored in that directory as well. The GUI keeps up to 200 log entries in memory and does not modify the selected scrcpy installation.
+
+## Build and contribute
+
+Use Go 1.26.4 or later. Release builds use the Go toolchain recorded in the release notes.
 
 ```powershell
 git clone https://github.com/reinharrt/scrcpy-gui.git
@@ -65,20 +121,14 @@ cd scrcpy-gui
 .\scripts\build.ps1
 ```
 
-The result is `dist/Layar.exe`. The Windows icon and DPI resource is checked in alongside its source in `assets/windows`.
+The result is `dist/scrcpy-gui.exe`. See [Development](docs/DEVELOPMENT.md) for browser checks and cross-compilation, and [Contributing](CONTRIBUTING.md) for changes and bug reports.
 
-For tests and UI checks, see [Development](docs/DEVELOPMENT.md).
+Automated tests use simulated devices and subprocess fixtures. Physical-device control, wireless pairing, video, and audio still require a hardware check on Windows. Release executables are unsigned; ARM64, 32-bit Windows, and other desktop platforms are not provided.
 
-## Limitations
+## Credits and license
 
-- DRM-protected video, including Netflix, can appear black through standard Android capture APIs.
-- Release executables are unsigned. Windows ARM64 and 32-bit builds are not provided.
-- Automated browser tests use simulated devices. Physical-device mirroring and audio still require a hardware check on Windows.
+Created by [reinharrt](https://github.com/reinharrt). The same profile is linked from the app's **Help** dialog.
 
-## Credits and licensing
+The GUI's own code is [MIT licensed](LICENSE), with original copyright notices retained. [scrcpy](https://github.com/Genymobile/scrcpy) is a separate project by Genymobile and contributors, licensed under [Apache-2.0](https://github.com/Genymobile/scrcpy/blob/v5.0.1/LICENSE). Font, icon, Go dependency, and WebView2Loader notices are listed in [THIRD_PARTY.md](THIRD_PARTY.md).
 
-Created by [reinharrt](https://github.com/reinharrt). The same profile link is available in the app's **Help** dialog.
-
-Layar's own code is [MIT licensed](LICENSE). scrcpy is a separate project under [Apache-2.0](https://github.com/Genymobile/scrcpy/blob/v5.0.1/LICENSE) and is not redistributed here. Font, icon, Go dependency, and WebView2Loader notices are retained in [THIRD_PARTY.md](THIRD_PARTY.md) and [licenses](licenses).
-
-Read the [licensing and packaging policy](docs/LICENSING.md) for the upstream terms reviewed for this release.
+Read the [licensing and packaging policy](docs/LICENSING.md) for the external runtime policy and reviewed upstream sources.

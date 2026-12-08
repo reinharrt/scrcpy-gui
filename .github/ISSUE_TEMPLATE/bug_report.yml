@@ -1,0 +1,41 @@
+name: Bug report
+description: Report a reproducible problem with scrcpy GUI.
+body:
+  - type: markdown
+    attributes:
+      value: Check the troubleshooting guide first. Remove pairing codes and personal information from logs before posting.
+  - type: input
+    id: versions
+    attributes:
+      label: App and scrcpy versions
+      placeholder: scrcpy GUI 1.3.0, scrcpy 5.0.1
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Windows build, phone model, and Android version
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection type
+      options:
+        - USB
+        - Wireless debugging with pairing (Android 11+)
+        - Legacy ADB TCP/IP
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps, expected result, and actual result
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Session logs
+      description: Redact pairing codes and personal information. State whether the same setup works with scrcpy directly.
+      render: text

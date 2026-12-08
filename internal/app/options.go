@@ -59,7 +59,7 @@ func (o Options) Args(serial string) ([]string, error) {
 	if serial == "" || len(serial) > 512 || strings.HasPrefix(serial, "-") || strings.ContainsFunc(serial, func(r rune) bool { return unicode.IsControl(r) || unicode.IsSpace(r) }) {
 		return nil, errors.New("Select an available device.")
 	}
-	args := []string{"--serial=" + serial, "--max-size=" + strconv.Itoa(o.MaxSize), "--max-fps=" + strconv.Itoa(o.MaxFPS), fmt.Sprintf("--video-bit-rate=%dM", o.BitRate), "--video-codec=" + o.Codec, "--window-title=Layar"}
+	args := []string{"--serial=" + serial, "--max-size=" + strconv.Itoa(o.MaxSize), "--max-fps=" + strconv.Itoa(o.MaxFPS), fmt.Sprintf("--video-bit-rate=%dM", o.BitRate), "--video-codec=" + o.Codec, "--window-title=scrcpy GUI"}
 	if o.Control && o.InputMode == "uhid" {
 		args = append(args, "--keyboard=uhid", "--mouse=uhid")
 	}

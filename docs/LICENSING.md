@@ -1,6 +1,6 @@
 # Licensing and packaging
 
-## Layar
+## scrcpy GUI
 
 The Windows frontend, including its original Go and UI code, is released under the [MIT License](../LICENSE). Copyright and license notices for embedded components are retained under [licenses](../licenses) and listed in [THIRD_PARTY.md](../THIRD_PARTY.md).
 
@@ -8,7 +8,7 @@ The Windows frontend, including its original Go and UI code, is released under t
 
 The official scrcpy repository uses [Apache License 2.0](https://github.com/Genymobile/scrcpy/blob/v5.0.1/LICENSE). Section 4 permits redistribution subject to its conditions, including providing the license, marking modified files, retaining applicable notices, and including relevant NOTICE attribution where required. Apache-2.0 is not a blanket prohibition on bundling.
 
-This project deliberately keeps scrcpy as an external installation. The repository and Layar release assets do not contain scrcpy executables, its server, ADB, supporting DLLs, or runtime ZIP files. Layar starts the user's selected executable as a separate process.
+This project deliberately keeps scrcpy as an external installation. The repository and scrcpy GUI release assets do not contain scrcpy executables, its server, ADB, supporting DLLs, or runtime ZIP files. scrcpy GUI starts the user's selected executable as a separate process.
 
 Download scrcpy only from the [official Genymobile repository](https://github.com/Genymobile/scrcpy) and follow its [Windows installation instructions](https://github.com/Genymobile/scrcpy/blob/v5.0.1/doc/windows.md). Extract the full package and preserve the license files and notices supplied with it. The dependencies in that package remain governed by their own licenses.
 
@@ -18,7 +18,7 @@ Plus Jakarta Sans by Tokotype is embedded under the SIL Open Font License 1.1. L
 
 ## Release checks
 
-Before a release, verify that only the Layar executable and its checksum are attached. Do not attach a scrcpy download, copy runtime files into the source tree, or include private SSH keys or credentials. The app writes its own component notices to `%APPDATA%\Layar\licenses` and does not modify the selected scrcpy folder.
+Before a release, verify that only the scrcpy GUI executable and its checksum are attached. Do not attach a scrcpy download, copy runtime files into the source tree, or include private SSH keys or credentials. The app writes its own component notices to `%APPDATA%\Layar\licenses` and does not modify the selected scrcpy folder.
 
 ## Sources reviewed
 

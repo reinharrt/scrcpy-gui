@@ -80,14 +80,15 @@
 body { margin: 0; color: var(--text); background: var(--background); }
 [hidden] { display: none !important; }
 button, input, select { font: inherit; color: inherit; }
-button, select, input[type=number] { min-height: 44px; border: 1px solid var(--control-line); border-radius: 6px; background: var(--surface); }
+button, select, input[type=number], input[type=text], input[type=password] { min-height: 44px; border: 1px solid var(--control-line); border-radius: 6px; background: var(--surface); }
 button { padding: 8px 14px; cursor: pointer; font-weight: 500; white-space: nowrap; }
 button:hover:not(:disabled) { background: var(--hover); border-color: var(--hover-line); }
 button:active:not(:disabled) { background: var(--pressed); }
 button:disabled { cursor: default; color: var(--disabled-text); background: var(--disabled-bg); border-color: var(--disabled-line); }
 button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 select { width: 100%; padding: 8px 32px 8px 11px; font-weight: 500; }
-select:disabled, input[type=number]:disabled { background: var(--hover); color: var(--secondary); border-color: var(--disabled-line); }
+select:disabled, input:disabled { background: var(--hover); color: var(--secondary); border-color: var(--disabled-line); }
+input[type=text], input[type=password] { width: 100%; padding: 8px 11px; }
 input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; accent-color: var(--accent); }
 input[type=number] { width: 100%; padding: 8px 78px 8px 11px; font-variant-numeric: tabular-nums; }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
@@ -187,7 +188,8 @@ dialog > .primary-button { display: block; margin: 22px 0 0 auto; }
 
 .device-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
 .device-heading > label { font-size: 14px; }
-.device-heading > button { font-size: 13px; min-height: 34px; padding: 5px 8px; }
+.device-heading .quiet-button { font-size: 13px; min-height: 34px; padding: 5px 8px; }
+.device-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
 .author-credit { border-top: 1px solid var(--line); padding-top: 16px; }
 .link-button { background: transparent; border: 0; border-radius: 0; padding: 4px 0; min-height: 32px; color: var(--accent); text-decoration: underline; font-size: 13px; }
 .link-button:hover:not(:disabled) { background: transparent; color: var(--accent-hover); }
@@ -196,3 +198,13 @@ dialog > .primary-button { display: block; margin: 22px 0 0 auto; }
 #theme-hint { margin-top: 8px; }
 #settings-dialog .save-state { margin-top: 14px; margin-bottom: 0; }
 .success-notice { padding: 12px 14px; margin-bottom: 20px; color: var(--success); background: var(--success-bg); border: 1px solid var(--success-line); overflow-wrap: anywhere; }
+.wireless-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+#wireless-address-hint { margin-top: 8px; }
+#pairing-panel { border-top: 1px solid var(--line); }
+#wireless-pair-form > button { margin: 16px 0 0; }
+.wireless-status { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.wireless-status.error { color: var(--error); }
+.wireless-status.success { color: var(--success); }
+#help-errors dl { margin: 8px 0 18px; font-size: 13px; }
+#help-errors dt { font-weight: 600; margin-top: 14px; }
+#help-errors dd { margin: 4px 0 0; color: var(--secondary); }

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0 - 2026-12-08
+
+- Rename the app to scrcpy GUI, including Windows metadata and executable filenames.
+- Add Android wireless ADB pairing, connection, and targeted disconnection from the GUI.
+- Explain common connection, authorization, input, dependency, and encoding failures while retaining technical logs.
+- Clear stale ready devices after a failed scan and validate wireless readiness before enabling Start.
+- Document USB and Wi-Fi setup, troubleshooting, building, and contributing for public users.
+- Preserve existing preferences in the original settings directory.
+
 ## 1.2.1 - 2026-12-08
 
 - Replace Inter with a locally embedded Plus Jakarta Sans variable font.

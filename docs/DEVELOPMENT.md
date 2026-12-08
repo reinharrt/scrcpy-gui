@@ -7,7 +7,7 @@ go test -race -shuffle=on ./...
 go vet ./...
 ```
 
-The subprocess fixture runs on Linux and uses temporary test scripts. No scrcpy installation or phone is needed for unit tests. Tests cover settings persistence, external runtime validation, device states, argument generation, read-only control, subprocess shutdown, and license extraction.
+The subprocess fixture runs on Linux and uses temporary test scripts. No scrcpy installation or phone is needed for unit tests. Tests cover settings persistence, external runtime validation, device states, argument generation, read-only control, subprocess shutdown, license extraction, wireless command validation, exit-zero ADB failures, cancellation, and pairing-code redaction.
 
 On Windows, `go test ./...` also checks native folder-dialog setup without displaying the dialog. It does not replace an interactive file-picker test or a physical-device session.
 
@@ -23,9 +23,11 @@ npx playwright install --with-deps chromium
 npm run test:ui
 ```
 
-The tests use explicitly simulated devices. They check saved settings, presets, manual values, invalid bitrate, control dependencies, unavailable devices, missing runtime selection, safe log rendering, the author link, responsive layouts, theme persistence, live system appearance changes, setup success and failure, and SDK/UHID control arguments. Readability checks verify embedded Plus Jakarta Sans rendering, a 12 px text floor, 14 px primary controls, and calculated text contrast of at least 4.5:1. This is not a full accessibility certification.
+The tests use explicitly simulated devices. They check saved settings, presets, manual values, invalid bitrate, control dependencies, unavailable devices, missing runtime selection, safe log rendering, the author link, responsive layouts, theme persistence, live system appearance changes, setup success and failure, SDK/UHID control arguments, wireless pairing and targeted disconnection, wrong codes, offline readiness, and failed-scan recovery. Readability checks verify embedded Plus Jakarta Sans rendering, a 12 px text floor, 14 px primary controls, and calculated text contrast of at least 4.5:1. This is not a full accessibility certification.
 
 Set `CHROMIUM_PATH` to an installed Chromium-compatible browser when needed. Screenshots are written to `ui-test-results` and are not included in Git.
+
+Wireless ADB commands use validated address arguments and bounded subprocess contexts. Pairing codes go through standard input; the output parser handles ADB's inline pairing prompt. See the [ADB command implementation](https://android.googlesource.com/platform/packages/modules/adb/+/refs/heads/main/client/commandline.cpp) for the prompt and stdin behavior.
 
 ## Windows build
 
@@ -36,7 +38,7 @@ Set `CHROMIUM_PATH` to an installed Chromium-compatible browser when needed. Scr
 Cross-compilation from Linux:
 
 ```sh
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags '-s -w -H=windowsgui' -o dist/Layar.exe ./cmd/layar
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags '-s -w -H=windowsgui' -o dist/scrcpy-gui.exe ./cmd/layar
 ```
 
 The checked-in `cmd/layar/resource_windows_amd64.syso` contains the icon, version information, and DPI manifest. If those inputs change, regenerate it from `assets/windows`:
@@ -55,6 +57,6 @@ References: [Windows commanding](https://learn.microsoft.com/en-us/windows/apps/
 
 ## Releases
 
-Update the visible version in `ui/index.html` and the Windows resource files together. Build from the tagged source, run the checks, and attach only `Layar-VERSION-Windows-x64.exe` and `SHA256SUMS.txt` to the GitHub release. Use the matching notes under `docs/releases`.
+Update the visible version in `ui/index.html` and the Windows resource files together. Build from the tagged source, run the checks, and attach only `scrcpy-gui-VERSION-Windows-x64.exe` and `SHA256SUMS.txt` to the GitHub release. Use the matching notes under `docs/releases`.
 
 Do not add a scrcpy runtime, an ADB binary, DLLs, or a third-party runtime ZIP to the source tree or release assets. Follow [LICENSING.md](LICENSING.md) when updating components.

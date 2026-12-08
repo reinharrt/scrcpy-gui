@@ -22,7 +22,7 @@ import (
 
 func alert(message string) {
 	text, _ := syscall.UTF16PtrFromString(message)
-	title, _ := syscall.UTF16PtrFromString("Layar")
+	title, _ := syscall.UTF16PtrFromString("scrcpy GUI")
 	syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(text)), uintptr(unsafe.Pointer(title)), 0x10)
 }
 
@@ -34,6 +34,7 @@ func main() {
 		alert(err.Error())
 		return
 	}
+	// Retain the original directory so upgrades keep settings and WebView2 data.
 	configDir = filepath.Join(configDir, "Layar")
 	if err := os.MkdirAll(configDir, 0700); err != nil {
 		alert(err.Error())
@@ -45,10 +46,10 @@ func main() {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	controller := app.New(filepath.Join(configDir, "settings.json"))
-	view := webview.NewWithOptions(webview.WebViewOptions{DataPath: filepath.Join(configDir, "WebView2"), AutoFocus: true, WindowOptions: webview.WindowOptions{Title: "Layar | scrcpy", Width: 760, Height: 720, Center: true, IconId: 1}})
+	view := webview.NewWithOptions(webview.WebViewOptions{DataPath: filepath.Join(configDir, "WebView2"), AutoFocus: true, WindowOptions: webview.WindowOptions{Title: "scrcpy GUI", Width: 760, Height: 720, Center: true, IconId: 1}})
 	if view == nil {
 		cancel()
-		alert("WebView2 Runtime is unavailable. Install Microsoft Edge WebView2 Evergreen Runtime, then reopen Layar.")
+		alert("WebView2 Runtime is unavailable. Install Microsoft Edge WebView2 Evergreen Runtime, then reopen scrcpy GUI.")
 		return
 	}
 	defer view.Destroy()

@@ -24,7 +24,7 @@
   applyTheme();
   const rpc = (method, payload = null) => new Promise((resolve, reject) => {
     if (typeof window.nativeRequest !== "function") {
-      reject(new Error("Open Layar.exe to connect a device."));
+      reject(new Error("Open scrcpy-gui.exe to connect a device."));
       return;
     }
     const id = ++model.sequence;
@@ -50,7 +50,15 @@
   const showError = (error) => {
     byId("error-text").textContent = error.message || String(error);
     byId("error").hidden = false;
+    if (byId("wireless-dialog").open) wirelessStatus(error.message || String(error), "error");
   };
+  function wirelessStatus(message, level = "") {
+    const status = byId("wireless-status");
+    status.className = `wireless-status ${level}`;
+    status.setAttribute("role", level === "error" ? "alert" : "status");
+    status.textContent = message;
+    status.hidden = !message;
+  }
   const clearError = () => { byId("error").hidden = true; };
   let toastTimer;
   const toast = (message) => {
@@ -91,7 +99,7 @@
     const selectedPreset = Object.entries(presets).find(([, preset]) => Object.entries(preset).every(([name, value]) => options[name] === value));
     byId("preset").value = selectedPreset?.[0] || "custom";
     const serial = model.settings.serial || "DEVICE_SERIAL";
-    const args = [`--serial=${serial}`, `--max-size=${options.maxSize}`, `--max-fps=${options.maxFps}`, `--video-bit-rate=${options.bitRate}M`, `--video-codec=${options.codec}`, "--window-title=Layar"];
+    const args = [`--serial=${serial}`, `--max-size=${options.maxSize}`, `--max-fps=${options.maxFps}`, `--video-bit-rate=${options.bitRate}M`, `--video-codec=${options.codec}`, "--window-title=scrcpy GUI"];
     if (options.control && options.inputMode === "uhid") args.push("--keyboard=uhid", "--mouse=uhid");
     for (const [enabled, flag] of [[!options.control, "--no-control"], [!options.audio, "--no-audio"], [options.screenOff, "--turn-screen-off"], [options.stayAwake, "--stay-awake"], [options.alwaysOnTop, "--always-on-top"], [options.fullscreen, "--fullscreen"]]) {
       if (enabled) args.push(flag);
@@ -107,6 +115,7 @@
     if (!model.devices.length) {
       select.add(new Option("No devices found", ""));
     } else {
+      if (!model.settings.serial) select.add(new Option("Choose a device", ""));
       for (const device of model.devices) {
         select.add(new Option(`${device.name} (${device.connection}, ${deviceStatus(device.state).toLowerCase()})`, device.serial));
       }
@@ -121,6 +130,9 @@
     const ready = device?.state === "device" && Boolean(state?.tools.scrcpy) && !state?.tools.error;
     byId("options-fieldset").disabled = running || Boolean(model.busy);
     byId("theme").disabled = Boolean(model.busy);
+    byId("wireless").disabled = running || Boolean(model.busy) || model.scanning || !state?.tools.scrcpy || Boolean(state?.tools.error);
+    byId("wireless").title = state?.tools.scrcpy ? "" : "Choose the scrcpy folder first";
+    byId("wireless-fields").disabled = running || Boolean(model.busy) || model.scanning;
     byId("devices").disabled = running || Boolean(model.busy) || model.scanning || !model.devices.length;
     byId("power-options").disabled = !byId("control").checked || running || Boolean(model.busy);
     byId("input-mode").disabled = !byId("control").checked || running || Boolean(model.busy);
@@ -134,7 +146,12 @@
     byId("stop").hidden = !running;
     byId("stop").disabled = Boolean(model.busy) || Boolean(state?.stopping);
     byId("stop").querySelector("span").textContent = model.busy === "stop" || state?.stopping ? "Stopping..." : "Stop session";
-    byId("device-hint").textContent = device ? (device.state === "unauthorized" ? "Unlock your phone and allow USB debugging." : device.serial) : "Enable USB debugging, connect your phone, and allow the connection.";
+    const deviceHint = {
+      unauthorized: "Unlock your phone and allow USB debugging for this computer.",
+      offline: "Device offline. Reconnect USB or use the current Wireless debugging address, then Refresh.",
+      "no permissions": "USB access is unavailable. Check the phone's debugging permission and the manufacturer's Windows USB driver.",
+    };
+    byId("device-hint").textContent = device ? (deviceHint[device.state] || device.serial) : "Use a USB data cable and allow debugging, or choose Connect over Wi-Fi. Then Refresh.";
     byId("session-label").textContent = running ? "Session running" : ready ? "Ready" : "Waiting for a device";
     byId("elapsed").hidden = !running;
     if (running) {
@@ -213,7 +230,7 @@
       }
       renderState(response.state);
       return true;
-    } catch (error) { showError(error); try { renderState(await rpc("state")); } catch {} return false; }
+    } catch (error) { model.devices = []; showError(error); try { renderState(await rpc("state")); } catch {} return false; }
     finally { model.scanning = false; renderDevices(); renderControls(); updateOptions(); }
   }
   async function action(name, operation) {
@@ -274,6 +291,39 @@
     }
   });
   byId("dismiss-error").addEventListener("click", clearError);
+  byId("wireless").addEventListener("click", () => byId("wireless-dialog").showModal());
+  byId("close-wireless").addEventListener("click", () => byId("wireless-dialog").close());
+  byId("wireless-dialog").addEventListener("close", () => { byId("pairing-code").value = ""; });
+  async function wirelessAction(method) {
+    const pairing = method === "wireless-pair";
+    const wirelessForm = byId(pairing ? "wireless-pair-form" : "wireless-connect-form");
+    if (!wirelessForm.reportValidity()) return;
+    const address = byId(pairing ? "pairing-address" : "wireless-address").value.trim();
+    const payload = { address };
+    if (pairing) payload.code = byId("pairing-code").value;
+    let completed = false;
+    await action(method, async () => {
+      wirelessStatus(pairing ? "Pairing... Keep the phone's pairing dialog open." : method === "wireless-connect" ? "Connecting..." : "Disconnecting...");
+      try {
+        const message = await rpc(method, payload);
+        wirelessStatus(message, "success");
+        completed = true;
+      } finally { byId("pairing-code").value = ""; }
+    });
+    if (completed && !pairing && await scan()) {
+      const device = model.devices.find((entry) => entry.serial === address);
+      if (method === "wireless-connect") {
+        model.settings.serial = device?.serial || "";
+        markDirty(); renderDevices(); updateOptions();
+        if (device?.state === "device") wirelessStatus("Phone is ready over Wi-Fi. Close this dialog and click Start mirroring.", "success");
+        else if (device) showError(new Error("ADB connected, but the phone is not ready. Unlock it, check Wireless debugging, and reconnect using the current connection address."));
+        else wirelessStatus("ADB connection established. Close this dialog and choose your Wi-Fi device in the Device list. If it is missing, click Refresh.", "success");
+      }
+    }
+  }
+  byId("wireless-connect-form").addEventListener("submit", (event) => { event.preventDefault(); wirelessAction("wireless-connect"); });
+  byId("wireless-pair-form").addEventListener("submit", (event) => { event.preventDefault(); wirelessAction("wireless-pair"); });
+  byId("wireless-disconnect").addEventListener("click", () => wirelessAction("wireless-disconnect"));
   byId("theme").addEventListener("change", () => {
     model.settings.theme = byId("theme").value;
     applyTheme(); markDirty();

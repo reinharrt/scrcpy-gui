@@ -152,7 +152,8 @@ func (c *Controller) Refresh(ctx context.Context) ([]Device, error) {
 	output, versionErr := command(versionCtx, tools.Scrcpy, "--version").CombinedOutput()
 	cancel()
 	if versionErr != nil {
-		tools.Error = "Could not run scrcpy: " + versionErr.Error()
+		c.log.Add("error", "scrcpy version check failed: "+strings.TrimSpace(string(output))+" "+versionErr.Error())
+		tools.Error = describeFailure(string(output)+" "+versionErr.Error(), "Could not run scrcpy. Extract the entire official Windows x64 package and choose its folder again. See Session logs for details.")
 	} else {
 		tools.Version, _, _ = strings.Cut(strings.TrimSpace(string(output)), "\n")
 		tools.Version = strings.TrimSpace(tools.Version)
@@ -167,11 +168,11 @@ func (c *Controller) Refresh(ctx context.Context) ([]Device, error) {
 	defer scanCancel()
 	output, err = command(scanCtx, tools.ADB, "devices", "-l").CombinedOutput()
 	if err != nil {
-		message := "Could not scan devices: " + err.Error()
+		c.log.Add("error", "ADB device scan failed: "+strings.TrimSpace(string(output))+" "+err.Error())
+		message := describeFailure(string(output), "Could not scan devices. Check USB debugging or the wireless connection and click Refresh. See Session logs for details.")
 		if scanCtx.Err() != nil {
 			message = "ADB timed out. Check the cable and USB debugging permission."
 		}
-		c.log.Add("error", message)
 		return nil, errors.New(message)
 	}
 	return ParseDevices(string(output)), nil
@@ -280,8 +281,13 @@ func (c *Controller) Start(ctx context.Context, settings Settings) error {
 	cmd.Stdout = &c.log
 	cmd.Stderr = &c.log
 	cmd.Cancel = func() error { return requestStop(cmd) }
+	firstLogID := 0
+	if entries := c.log.Entries(); len(entries) > 0 {
+		firstLogID = entries[len(entries)-1].ID
+	}
 	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("Could not start scrcpy: %w", err)
+		c.log.Add("error", "Could not start scrcpy: "+err.Error())
+		return errors.New(describeFailure(err.Error(), "Could not start scrcpy. Check the selected installation folder and Session logs, then try again."))
 	}
 	active := &session{cmd: cmd, done: make(chan struct{}), serial: settings.Serial, startedAt: time.Now().UnixMilli()}
 	c.mu.Lock()
@@ -292,13 +298,19 @@ func (c *Controller) Start(ctx context.Context, settings Settings) error {
 	go func() {
 		err := cmd.Wait()
 		c.log.Flush()
+		var output strings.Builder
+		for _, entry := range c.log.Entries() {
+			if entry.ID > firstLogID {
+				output.WriteString(entry.Text + "\n")
+			}
+		}
 		c.mu.Lock()
 		stopped := active.stopping || ctx.Err() != nil
 		if c.current == active {
 			c.current = nil
 		}
 		if err != nil && !stopped {
-			c.lastError = "scrcpy stopped. Check the logs for details."
+			c.lastError = describeFailure(output.String()+err.Error(), "scrcpy stopped. Check Session logs for details. Reconnect the phone and click Refresh before trying again.")
 		}
 		c.mu.Unlock()
 		if err != nil && !stopped {
@@ -380,6 +392,12 @@ func (c *Controller) Handle(ctx context.Context, method string, payload json.Raw
 		return c.Snapshot(), err
 	case "stop":
 		return nil, c.Stop()
+	case "wireless-pair", "wireless-connect", "wireless-disconnect":
+		var request WirelessRequest
+		if err := json.Unmarshal(payload, &request); err != nil {
+			return nil, errors.New("Invalid wireless connection details.")
+		}
+		return c.Wireless(ctx, method, request)
 	default:
 		return nil, errors.New("Unknown command.")
 	}

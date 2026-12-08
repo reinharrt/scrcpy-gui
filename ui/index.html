@@ -24,13 +24,13 @@
       <fieldset id="options-fieldset">
         <legend class="sr-only">Mirroring settings</legend>
         <div class="section-heading"><h2 id="quality-heading">Quality</h2><span id="save-state" class="save-state" role="status">Saved locally</span></div>
-        <div class="form-row"><label for="preset">Preset</label><select id="preset"><option value="low">Low usage</option><option value="balanced">Balanced</option><option value="high">High quality</option><option value="custom" disabled>Custom</option></select></div>
         <div class="field-grid">
-          <div class="field"><label for="max-size">Maximum resolution</label><select id="max-size" name="maxSize"><option value="800">800 px</option><option value="1024" selected>1024 px</option><option value="1280">1280 px</option><option value="1600">1600 px</option><option value="1920">1920 px</option><option value="2160">2160 px</option><option value="0">Native resolution</option></select></div>
+          <div class="field"><label for="preset">Preset</label><select id="preset"><option value="low">Low usage</option><option value="balanced">Balanced</option><option value="high">High quality</option><option value="custom" disabled>Custom</option></select></div>
+          <div class="field"><label for="max-size">Resolution limit</label><select id="max-size" name="maxSize"><option value="800">800 px</option><option value="1024" selected>1024 px</option><option value="1280">1280 px</option><option value="1600">1600 px</option><option value="1920">1920 px</option><option value="2160">2160 px</option><option value="0">Native resolution</option></select></div>
           <div class="field"><label for="max-fps">Frame rate</label><select id="max-fps" name="maxFps"><option value="15">15 FPS</option><option value="24">24 FPS</option><option value="30" selected>30 FPS</option><option value="60">60 FPS</option><option value="90">90 FPS</option><option value="120">120 FPS</option></select></div>
+          <div class="field"><label for="bit-rate">Video bitrate</label><div class="number-field"><input id="bit-rate" name="bitRate" type="number" min="1" max="100" step="1" value="4" required inputmode="numeric" aria-describedby="bitrate-unit"><span id="bitrate-unit">Mbps</span></div></div>
         </div>
-        <p class="hint resolution-hint">Limits the longest edge. Keeps the screen aspect ratio.</p>
-        <div class="form-row bitrate-row"><label for="bit-rate">Video bitrate</label><div class="number-field"><input id="bit-rate" name="bitRate" type="number" min="1" max="100" step="1" value="4" required inputmode="numeric" aria-describedby="bitrate-unit"><span id="bitrate-unit">Mbps</span></div></div>
+        <p class="hint resolution-hint">Resolution limits the longest edge and keeps the screen aspect ratio.</p>
         <div class="common-options">
           <label class="check-option" for="control"><input id="control" name="control" type="checkbox" checked><span>Control from PC<small>Mouse and keyboard</small></span></label>
           <label class="check-option" for="audio"><input id="audio" name="audio" type="checkbox" checked><span>Audio on PC<small>Android 11 or later</small></span></label>
@@ -47,7 +47,7 @@
             <label class="check-option" for="fullscreen"><input id="fullscreen" name="fullscreen" type="checkbox"><span>Start in fullscreen</span></label>
             <div class="engine-settings"><div class="engine-heading"><strong id="engine-version">Checking scrcpy</strong></div><p id="engine-path" class="engine-path">Choose the scrcpy installation folder</p></div>
             <details id="command-panel" class="command-panel"><summary>scrcpy command</summary><div class="command-row"><code id="command"></code><button id="copy-command" type="button" class="icon-button" aria-label="Copy command" title="Copy command"><svg class="icon"><use href="#icon-copy"/></svg></button></div></details>
-            <p class="version">Layar 1.2.0</p>
+            <p class="version">Layar 1.2.1</p>
           </div>
         </details>
       </fieldset>

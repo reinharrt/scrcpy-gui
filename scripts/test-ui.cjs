@@ -16,7 +16,7 @@ async function checkReadability(page) {
   const { root: documentRoot } = await client.send("DOM.getDocument");
   const { nodeId } = await client.send("DOM.querySelector", { nodeId: documentRoot.nodeId, selector: "#quality-heading" });
   const { fonts } = await client.send("CSS.getPlatformFontsForNode", { nodeId });
-  assert(fonts.some((font) => font.isCustomFont && font.familyName.includes("Inter")), "The embedded Inter font did not render");
+  assert(fonts.some((font) => font.isCustomFont && font.familyName.includes("Plus Jakarta Sans")), "The embedded Plus Jakarta Sans font did not render");
   await client.detach();
   const problems = await page.evaluate(() => {
     const rgba = (color) => {
@@ -322,7 +322,7 @@ async function main() {
     assert.deepEqual(consoleErrors, []);
     console.log("PASS: preset, manual controls, persistence, USB/Wi-Fi selection, unauthorized device, missing engine, failed save, start/stop, disconnect, safe logs, help dialog, responsive layouts, setup confirmation, theme persistence, system theme changes, UHID input, and actionable input errors.");
     console.log("Browser fixtures simulate devices. Real ADB, Windows WebView2 and phone mirroring are not exercised by these UI checks.");
-    console.log("PASS: embedded Inter rendering, text at least 12px, primary controls at least 14px, computed text contrast at least 4.5:1, and reachable controls at 600px, 800px, 960px and 1440px widths.");
+    console.log("PASS: embedded Plus Jakarta Sans rendering, text at least 12px, primary controls at least 14px, computed text contrast at least 4.5:1, and reachable controls at 600px, 800px, 960px and 1440px widths.");
 
     const logo = await browser.newPage({ viewport: { width: 256, height: 256 } });
     const svg = fs.readFileSync(path.join(root, "ui/icons/monitor-smartphone.svg"), "utf8");

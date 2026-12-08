@@ -11,7 +11,7 @@ func TestNoticesAreWrittenAndReused(t *testing.T) {
 	if err := Write(directory); err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(directory, "Inter.txt")
+	path := filepath.Join(directory, "PlusJakartaSans.txt")
 	before, err := os.Stat(path)
 	if err != nil || before.Size() == 0 {
 		t.Fatalf("font notice missing: %v", err)

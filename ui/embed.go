@@ -32,11 +32,11 @@ func HTML() string {
 		icons.WriteString(`<symbol id="icon-` + name + `" viewBox="0 0 24 24">` + svg[open+1:close] + `</symbol>`)
 	}
 	html := strings.Replace(read("index.html"), "<!-- ICONS -->", icons.String(), 1)
-	font, err := assets.ReadFile("fonts/InterVariable.woff2")
+	font, err := assets.ReadFile("fonts/PlusJakartaSansVariable.woff2")
 	if err != nil {
 		panic(err)
 	}
-	style := strings.Replace(read("style.css"), "__INTER_FONT__", base64.StdEncoding.EncodeToString(font), 1)
+	style := strings.Replace(read("style.css"), "__UI_FONT__", base64.StdEncoding.EncodeToString(font), 1)
 	html = strings.Replace(html, "/* APP_STYLE */", style, 1)
 	return strings.Replace(html, "/* APP_SCRIPT */", read("app.js"), 1)
 }

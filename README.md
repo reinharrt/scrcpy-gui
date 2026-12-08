@@ -21,7 +21,7 @@ Layar does not include or download scrcpy, ADB, the scrcpy server, or their supp
 
 1. Download and extract the Windows x64 package from the [official scrcpy releases](https://github.com/Genymobile/scrcpy/releases).
 2. Keep the whole package together, including `scrcpy.exe`, `adb.exe`, `scrcpy-server`, DLLs, and license files.
-3. Run `Layar-1.2.0-Windows-x64.exe`. Click **Choose scrcpy folder** and select that extracted directory. Wait for **scrcpy setup successful** before continuing.
+3. Run `Layar-1.2.1-Windows-x64.exe`. Click **Choose scrcpy folder** and select that extracted directory. Wait for **scrcpy setup successful** before continuing.
 4. Connect your phone, unlock it, and approve the USB debugging prompt.
 5. Click **Refresh**, select the device, then **Start mirroring**.
 

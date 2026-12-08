@@ -7,7 +7,7 @@ import (
 
 func TestUIIsSelfContained(t *testing.T) {
 	html := HTML()
-	for _, placeholder := range []string{"/* APP_STYLE */", "/* APP_SCRIPT */", "<!-- ICONS -->", "__INTER_FONT__"} {
+	for _, placeholder := range []string{"/* APP_STYLE */", "/* APP_SCRIPT */", "<!-- ICONS -->", "__UI_FONT__"} {
 		if strings.Contains(html, placeholder) {
 			t.Fatalf("unexpanded asset %s", placeholder)
 		}

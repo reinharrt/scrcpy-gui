@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1 - 2026-12-08
+
+- Replace Inter with a locally embedded Plus Jakarta Sans variable font.
+- Align quality fields in a consistent two-column form with 44 px controls.
+- Increase supporting text size and soften control corners in both themes.
+
 ## 1.2.0 - 2026-12-08
 
 - Add System, Light, and Dark themes under Settings, saved across launches.

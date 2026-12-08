@@ -12,3 +12,4 @@
 *.woff2 binary
 *.syso binary
 licenses/*.txt -whitespace
+ui/fonts/LICENSE.txt -whitespace

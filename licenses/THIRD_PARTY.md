@@ -18,10 +18,10 @@ See [Licensing and packaging](docs/LICENSING.md) for the reviewed sources and pa
 | [go-winloader](https://github.com/jchv/go-winloader) | Embedded WebView2 loader support | [Notice](licenses/go-winloader.txt) |
 | [golang.org/x/sys](https://pkg.go.dev/golang.org/x/sys) | Windows API helpers | [BSD-style](licenses/golang-x-sys.txt) |
 | Microsoft WebView2Loader SDK | Runtime loader | [SDK terms](licenses/WebView2Loader.txt) |
-| [Inter 4.1](https://rsms.me/inter/) | Embedded UI font | [SIL Open Font License 1.1](licenses/Inter.txt) |
+| [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) | Embedded UI font | [SIL Open Font License 1.1](licenses/PlusJakartaSans.txt) |
 | [Lucide](https://lucide.dev/) | Copy icon and app icon artwork | [ISC and Feather MIT notices](licenses/Lucide.txt) |
 | [Go](https://go.dev/) | Compiled runtime | [BSD-style](licenses/Go.txt) |
 
-The app icon is a rendering of Lucide's monitor-smartphone artwork. The original font and license files are retained. Microsoft supplies the WebView2 Evergreen Runtime separately; Layar includes only the loader SDK component.
+The app icon is a rendering of Lucide's monitor-smartphone artwork. Font copyright and license notices are retained. Microsoft supplies the WebView2 Evergreen Runtime separately; Layar includes only the loader SDK component.
 
 The compiled app embeds these notices and writes copies to `%APPDATA%\Layar\licenses`. Layar's own source is covered by [MIT](LICENSE). Third-party components keep their original licenses.

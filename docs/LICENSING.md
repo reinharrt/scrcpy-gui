@@ -14,7 +14,7 @@ Download scrcpy only from the [official Genymobile repository](https://github.co
 
 ## Embedded assets
 
-Inter 4.1 is embedded under the SIL Open Font License 1.1. Lucide artwork retains its ISC and applicable Feather MIT notices. Go dependencies, the compiled Go runtime and the Microsoft WebView2Loader SDK retain their supplied license notices. The WebView2 Evergreen Runtime is a separate Microsoft installation.
+Plus Jakarta Sans by Tokotype is embedded under the SIL Open Font License 1.1. Lucide artwork retains its ISC and applicable Feather MIT notices. Go dependencies, the compiled Go runtime and the Microsoft WebView2Loader SDK retain their supplied license notices. The WebView2 Evergreen Runtime is a separate Microsoft installation.
 
 ## Release checks
 
@@ -25,8 +25,8 @@ Before a release, verify that only the Layar executable and its checksum are att
 - [scrcpy v5.0.1 license, including section 4](https://github.com/Genymobile/scrcpy/blob/v5.0.1/LICENSE)
 - [Official scrcpy README](https://github.com/Genymobile/scrcpy/blob/v5.0.1/README.md)
 - [Official Windows distribution instructions](https://github.com/Genymobile/scrcpy/blob/v5.0.1/doc/windows.md)
-- [Inter license](https://github.com/rsms/inter/blob/v4.1/LICENSE.txt)
+- [Plus Jakarta Sans license](https://github.com/google/fonts/blob/main/ofl/plusjakartasans/OFL.txt)
 - [Lucide license](https://lucide.dev/license)
 - [WebView2 distribution guidance](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution)
 
-Reviewed on 2026-12-07. This document records the project's packaging policy and upstream terms; it does not replace any component's license.
+Font notice updated on 2026-12-08. Runtime packaging sources reviewed on 2026-12-07. This document records the project's packaging policy and upstream terms; it does not replace any component's license.

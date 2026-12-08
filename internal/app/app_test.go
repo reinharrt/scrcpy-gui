@@ -178,6 +178,13 @@ func TestSessionLifecycle(t *testing.T) {
 	if err := controller.Start(ctx, settings); err == nil {
 		t.Fatal("second session was started")
 	}
+	settings.Theme = "dark"
+	if err := controller.Save(settings); err != nil {
+		t.Fatal(err)
+	}
+	if !controller.Snapshot().Running || New(controller.configPath).Snapshot().Settings.Theme != "dark" {
+		t.Fatal("changing theme interrupted the session or did not persist")
+	}
 	if err := controller.Stop(); err != nil {
 		t.Fatal(err)
 	}
@@ -197,7 +204,7 @@ func TestSessionLifecycle(t *testing.T) {
 		}
 	}
 	settings.Serial = "MISSING"
-	if err := controller.Start(context.Background(), settings); err == nil || !strings.Contains(err.Error(), "belum siap") {
+	if err := controller.Start(context.Background(), settings); err == nil || !strings.Contains(err.Error(), "not ready") {
 		t.Fatalf("unexpected missing-device result: %v", err)
 	}
 }
@@ -294,5 +301,56 @@ func TestExistingSettingsKeepControlEnabled(t *testing.T) {
 	}
 	if New(path).Snapshot().Settings.Options.Control {
 		t.Fatal("explicit control=false did not persist")
+	}
+}
+
+func TestThemePersistsAndRejectsUnknownValues(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	controller := New(path)
+	settings := controller.Snapshot().Settings
+	if settings.Theme != "system" {
+		t.Fatalf("default theme = %q", settings.Theme)
+	}
+	for _, theme := range []string{"dark", "light", "system"} {
+		settings.Theme = theme
+		if err := controller.Save(settings); err != nil {
+			t.Fatal(err)
+		}
+		if got := New(path).Snapshot().Settings.Theme; got != theme {
+			t.Fatalf("loaded theme = %q, want %q", got, theme)
+		}
+	}
+	settings.Theme = "unknown"
+	if err := controller.Save(settings); err == nil {
+		t.Fatal("accepted an unknown theme")
+	}
+	if got := New(path).Snapshot().Settings.Theme; got != "system" {
+		t.Fatalf("invalid save changed theme to %q", got)
+	}
+	legacy := []byte(`{"serial":"USB123","options":{"maxSize":1600,"maxFps":60,"bitRate":8,"codec":"h264","control":false}}`)
+	if err := os.WriteFile(path, legacy, 0600); err != nil {
+		t.Fatal(err)
+	}
+	loaded := New(path).Snapshot().Settings
+	if loaded.Theme != "system" || loaded.Serial != "USB123" || loaded.Options.MaxSize != 1600 || loaded.Options.Control {
+		t.Fatalf("legacy settings were not preserved: %+v", loaded)
+	}
+}
+
+func TestInputModesRespectControl(t *testing.T) {
+	options := DefaultOptions()
+	options.InputMode = "uhid"
+	args, err := options.Args("USB123")
+	if err != nil || !contains(args, "--keyboard=uhid") || !contains(args, "--mouse=uhid") {
+		t.Fatalf("UHID input missing: %v %v", args, err)
+	}
+	options.Control = false
+	args, err = options.Args("USB123")
+	if err != nil || !contains(args, "--no-control") || contains(args, "--keyboard=uhid") || contains(args, "--mouse=uhid") {
+		t.Fatalf("read-only mode enabled input: %v %v", args, err)
+	}
+	options.InputMode = "sdk --record=unexpected.mkv"
+	if _, err := options.Args("USB123"); err == nil {
+		t.Fatal("accepted an unsupported input mode")
 	}
 }

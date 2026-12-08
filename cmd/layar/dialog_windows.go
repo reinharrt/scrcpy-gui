@@ -28,7 +28,7 @@ func createFolderDialog() (*comObject, error) {
 	var dialog *comObject
 	result, _, _ := syscall.NewLazyDLL("ole32.dll").NewProc("CoCreateInstance").Call(uintptr(unsafe.Pointer(&class)), 0, 1, uintptr(unsafe.Pointer(&iid)), uintptr(unsafe.Pointer(&dialog)))
 	if comFailure(result) {
-		return nil, fmt.Errorf("Pemilih folder gagal dibuat (0x%x).", uint32(result))
+		return nil, fmt.Errorf("Could not create the folder picker (0x%x).", uint32(result))
 	}
 	var options uint32
 	result = dialog.call(10, uintptr(unsafe.Pointer(&options)))
@@ -37,7 +37,7 @@ func createFolderDialog() (*comObject, error) {
 	}
 	if comFailure(result) {
 		dialog.call(2)
-		return nil, fmt.Errorf("Pemilih folder gagal disiapkan (0x%x).", uint32(result))
+		return nil, fmt.Errorf("Could not prepare the folder picker (0x%x).", uint32(result))
 	}
 	return dialog, nil
 }
@@ -46,7 +46,7 @@ func pickScrcpy(owner uintptr) (string, error) {
 	ole := syscall.NewLazyDLL("ole32.dll")
 	initialized, _, _ := ole.NewProc("CoInitializeEx").Call(0, 2)
 	if comFailure(initialized) {
-		return "", fmt.Errorf("Pemilih folder tidak tersedia (0x%x).", uint32(initialized))
+		return "", fmt.Errorf("The folder picker is unavailable (0x%x).", uint32(initialized))
 	}
 	defer ole.NewProc("CoUninitialize").Call()
 	dialog, err := createFolderDialog()
@@ -54,29 +54,29 @@ func pickScrcpy(owner uintptr) (string, error) {
 		return "", err
 	}
 	defer dialog.call(2)
-	title, _ := syscall.UTF16PtrFromString("Pilih folder yang berisi scrcpy.exe dan adb.exe")
+	title, _ := syscall.UTF16PtrFromString("Choose the folder containing scrcpy.exe and adb.exe")
 	result := dialog.call(17, uintptr(unsafe.Pointer(title)))
 	runtime.KeepAlive(title)
 	if comFailure(result) {
-		return "", fmt.Errorf("Judul pemilih folder gagal disiapkan (0x%x).", uint32(result))
+		return "", fmt.Errorf("Could not set the folder picker title (0x%x).", uint32(result))
 	}
 	result = dialog.call(3, owner)
 	if uint32(result) == 0x800704c7 {
 		return "", nil
 	}
 	if comFailure(result) {
-		return "", fmt.Errorf("Pemilih folder gagal (0x%x).", uint32(result))
+		return "", fmt.Errorf("The folder picker failed (0x%x).", uint32(result))
 	}
 	var selected *comObject
 	result = dialog.call(20, uintptr(unsafe.Pointer(&selected)))
 	if comFailure(result) {
-		return "", fmt.Errorf("Folder gagal dibaca (0x%x).", uint32(result))
+		return "", fmt.Errorf("Could not read the selected folder (0x%x).", uint32(result))
 	}
 	defer selected.call(2)
 	var display *uint16
 	result = selected.call(5, 0x80058000, uintptr(unsafe.Pointer(&display)))
 	if comFailure(result) {
-		return "", fmt.Errorf("Lokasi folder gagal dibaca (0x%x).", uint32(result))
+		return "", fmt.Errorf("Could not read the folder location (0x%x).", uint32(result))
 	}
 	defer ole.NewProc("CoTaskMemFree").Call(uintptr(unsafe.Pointer(display)))
 	return filepath.Join(windows.UTF16PtrToString(display), "scrcpy.exe"), nil
@@ -87,7 +87,7 @@ func openAuthor(owner uintptr) error {
 	address, _ := syscall.UTF16PtrFromString("https://github.com/reinharrt")
 	result, _, _ := syscall.NewLazyDLL("shell32.dll").NewProc("ShellExecuteW").Call(owner, uintptr(unsafe.Pointer(operation)), uintptr(unsafe.Pointer(address)), 0, 0, 1)
 	if result <= 32 {
-		return fmt.Errorf("Browser gagal dibuka (%d).", result)
+		return fmt.Errorf("Could not open the browser (%d).", result)
 	}
 	return nil
 }

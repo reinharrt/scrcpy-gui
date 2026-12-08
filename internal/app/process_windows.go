@@ -36,7 +36,7 @@ func requestStop(cmd *exec.Cmd) error {
 	}
 	enumerated, _, _ := enumWindows.Call(stopWindow, uintptr(cmd.Process.Pid))
 	if enumerated != 0 {
-		return errors.New("Jendela scrcpy belum tersedia.")
+		return errors.New("The scrcpy window is not available yet.")
 	}
 	return nil
 }

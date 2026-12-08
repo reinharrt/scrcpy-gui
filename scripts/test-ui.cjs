@@ -64,16 +64,21 @@ async function main() {
   const consoleErrors = [];
   async function openFixture(mode = "connected", viewport = { width: 1200, height: 850 }) {
     const page = await browser.newPage({ viewport });
+    page.setDefaultTimeout(10000);
     page.on("pageerror", (error) => consoleErrors.push(error.message));
     await page.addInitScript(({ mode }) => {
-      const defaults = { maxSize: 1024, maxFps: 30, bitRate: 4, codec: "h264", control: true, audio: true, screenOff: false, stayAwake: false, alwaysOnTop: false, fullscreen: false };
-      const state = { settings: { toolPath: "", serial: "", options: defaults }, tools: { scrcpy: "C:\\Tools\\scrcpy\\scrcpy.exe", adb: "C:\\Tools\\scrcpy\\adb.exe", version: "scrcpy 5.0.1 <https://github.com/Genymobile/scrcpy>", error: "" }, running: false, stopping: false, activeSerial: "", startedAt: 0, lastError: "", logs: [] };
-      let engineMissing = mode === "missing-engine";
+      const defaults = { maxSize: 1024, maxFps: 30, bitRate: 4, codec: "h264", inputMode: "sdk", control: true, audio: true, screenOff: false, stayAwake: false, alwaysOnTop: false, fullscreen: false };
+      const state = { settings: { toolPath: "", serial: "", theme: "system", options: defaults }, tools: { scrcpy: "C:\\Tools\\scrcpy\\scrcpy.exe", adb: "C:\\Tools\\scrcpy\\adb.exe", version: "scrcpy 5.0.1 <https://github.com/Genymobile/scrcpy>", error: "" }, running: false, stopping: false, activeSerial: "", startedAt: 0, lastError: "", logs: [] };
+      let engineMissing = ["missing-engine", "invalid-engine", "broken-engine"].includes(mode);
       let saveFails = mode === "save-error";
       state.settings.toolPath = state.tools.scrcpy;
-      if (engineMissing) { state.settings.toolPath = ""; state.tools = { scrcpy: "", adb: "", version: "", error: "Pilih folder scrcpy yang sudah diekstrak." }; }
+      if (mode === "persisted-theme") {
+        const saved = localStorage.getItem("fixture-settings");
+        if (saved) state.settings = JSON.parse(saved);
+      }
+      if (engineMissing) { state.settings.toolPath = ""; state.tools = { scrcpy: "", adb: "", version: "", error: "Choose the extracted scrcpy folder." }; }
       const devices = mode === "empty" ? [] : [{ serial: "TEST-PHONE-001", name: "Pixel 8", state: mode === "unauthorized" ? "unauthorized" : "device", connection: "USB" }, { serial: "192.168.1.24:5555", name: "Galaxy A52", state: "device", connection: "Wi-Fi" }];
-      window.fixture = { state, devices, calls: [], crash() { state.running = false; state.lastError = "scrcpy berhenti. Periksa log untuk detail."; state.logs.push({ id: 2, time: "12:00:01", level: "error", text: "ERROR: Device disconnected" }); }, recoverSave() { saveFails = false; } };
+      window.fixture = { state, devices, calls: [], crash() { state.running = false; state.lastError = "scrcpy stopped. Check the logs for details."; state.logs.push({ id: 2, time: "12:00:01", level: "error", text: "ERROR: Device disconnected" }); }, recoverSave() { saveFails = false; } };
       window.nativeRequest = (_token, id, method, payload) => {
         window.fixture.calls.push({ method, payload: structuredClone(payload) });
         setTimeout(() => {
@@ -81,10 +86,12 @@ async function main() {
           let error = "";
           switch (method) {
             case "state": value = state; break;
-            case "scan": if (engineMissing) error = state.tools.error; else value = { devices, state }; break;
+            case "scan": if (engineMissing) error = state.tools.error; else if (mode === "broken-engine") { state.tools.error = "Could not run scrcpy: missing DLL."; error = state.tools.error; } else value = { devices, state }; break;
             case "save":
-              if (saveFails) { error = "Pengaturan gagal disimpan: akses ditolak."; break; }
+              if (saveFails) { error = "Could not save settings: access denied."; break; }
+              if (mode === "invalid-engine") { error = "The selected folder does not contain a valid scrcpy.exe."; break; }
               state.settings = payload;
+              if (mode === "persisted-theme") localStorage.setItem("fixture-settings", JSON.stringify(payload));
               if (payload.toolPath) { engineMissing = false; state.tools = { scrcpy: payload.toolPath, adb: "C:\\Tools\\scrcpy\\adb.exe", version: "scrcpy 5.0.1", error: "" }; }
               value = state;
               break;
@@ -110,7 +117,7 @@ async function main() {
     const page = await openFixture();
     await page.waitForFunction(() => !document.getElementById("start").disabled);
     assert.equal(await page.locator("#devices option").count(), 2);
-    assert.equal(await page.locator("#preset").inputValue(), "hemat");
+    assert.equal(await page.locator("#preset").inputValue(), "low");
     assert.equal(await page.locator("#control").isChecked(), true);
     assert.equal(await page.locator("svg:visible").count(), 0);
     assert.equal(await page.locator("#advanced-panel").getAttribute("open"), null);
@@ -119,7 +126,7 @@ async function main() {
     await page.waitForTimeout(750);
     await checkReadability(page);
     await page.screenshot({ path: path.join(output, "connected-fixture.png"), fullPage: true });
-    await page.locator("#preset").selectOption("tajam");
+    await page.locator("#preset").selectOption("high");
     await page.waitForTimeout(750);
     const saved = await page.evaluate(() => window.fixture.calls.filter((call) => call.method === "save").at(-1).payload);
     assert.equal(saved.options.maxSize, 1920);
@@ -128,8 +135,8 @@ async function main() {
     await page.locator("#max-size").selectOption("1280");
     await page.locator("#advanced-panel > summary").click();
     await page.locator("#codec").selectOption("h265");
-    await page.locator("#audio").uncheck({ force: true });
-    await page.locator("#screen-off").check({ force: true });
+    await page.locator("#audio").uncheck();
+    await page.locator("#screen-off").check();
     assert.match(await page.locator("#command").textContent(), /--max-size=1280/);
     assert.match(await page.locator("#command").textContent(), /--no-audio/);
     await page.locator("#start").click();
@@ -173,20 +180,20 @@ async function main() {
     await page.waitForFunction(() => !document.getElementById("stop").hidden);
     await page.evaluate(() => window.fixture.crash());
     await page.waitForFunction(() => !document.getElementById("error").hidden);
-    assert.match(await page.locator("#error-text").textContent(), /scrcpy berhenti/);
+    assert.match(await page.locator("#error-text").textContent(), /scrcpy stopped/);
     assert.equal(await page.locator("#logs-panel").getAttribute("open"), "");
     await page.close();
 
     const empty = await openFixture("empty");
     assert.equal(await empty.locator("#start").isDisabled(), true);
-    assert.match(await empty.locator("#devices").textContent(), /Belum ada perangkat/);
+    assert.match(await empty.locator("#devices").textContent(), /No devices found/);
     assert.equal(await empty.locator("#devices").isDisabled(), true);
     await empty.locator("#help").click();
     assert.equal(await empty.locator("#help-dialog").isVisible(), true);
     await checkReadability(empty);
     assert.equal(await empty.locator("#author-link").textContent(), "github.com/reinharrt");
     await empty.locator("#author-link").click();
-    assert.equal(await empty.evaluate(() => window.fixture.calls.at(-1).method), "open-author");
+    await empty.waitForFunction(() => window.fixture.calls.some((call) => call.method === "open-author"));
     await empty.keyboard.press("Escape");
     await empty.screenshot({ path: path.join(output, "empty-fixture.png"), fullPage: true });
     await empty.close();
@@ -194,7 +201,7 @@ async function main() {
     const unauthorized = await openFixture("unauthorized");
     await unauthorized.locator("#devices").selectOption("TEST-PHONE-001");
     assert.equal(await unauthorized.locator("#start").isDisabled(), true);
-    assert.match(await unauthorized.locator("#error-text").textContent(), /izinkan USB debugging/);
+    assert.match(await unauthorized.locator("#error-text").textContent(), /allow USB debugging/);
     await unauthorized.locator("#devices").selectOption("192.168.1.24:5555");
     assert.equal(await unauthorized.locator("#start").isEnabled(), true);
     assert.match(await unauthorized.locator("#command").textContent(), /192\.168\.1\.24:5555/);
@@ -202,16 +209,29 @@ async function main() {
 
     const missing = await openFixture("missing-engine");
     assert.equal(await missing.locator("#start").isDisabled(), true);
-    assert.match(await missing.locator("#error-text").textContent(), /Pilih folder scrcpy/);
+    assert.match(await missing.locator("#error-text").textContent(), /Choose the extracted scrcpy folder/);
     await missing.locator("#browse").click();
     await missing.waitForFunction(() => !document.getElementById("start").disabled);
     assert.match(await missing.locator("#engine-path").textContent(), /My Tools/);
+    assert.match(await missing.locator("#setup-notice").textContent(), /scrcpy setup successful/);
+    assert.equal(await missing.locator("#setup-notice").isVisible(), true);
+    assert.equal(await missing.locator("#setup-hint").isVisible(), false);
+    await checkReadability(missing);
     await missing.close();
 
+    for (const mode of ["invalid-engine", "broken-engine"]) {
+      const invalid = await openFixture(mode);
+      await invalid.locator("#browse").click();
+      await invalid.waitForFunction(() => !document.getElementById("error").hidden && !document.getElementById("browse").disabled);
+      assert.equal(await invalid.locator("#setup-notice").isVisible(), false);
+      assert.equal(await invalid.locator("#start").isDisabled(), true);
+      await invalid.close();
+    }
+
     const failure = await openFixture("save-error");
-    await failure.locator("#preset").selectOption("seimbang");
-    await failure.waitForFunction(() => document.getElementById("save-state").textContent === "Gagal disimpan");
-    assert.match(await failure.locator("#error-text").textContent(), /akses ditolak/);
+    await failure.locator("#preset").selectOption("balanced");
+    await failure.waitForFunction(() => document.getElementById("save-state").textContent === "Save failed");
+    assert.match(await failure.locator("#error-text").textContent(), /access denied/);
     await failure.close();
 
     for (const viewport of [{ width: 960, height: 760 }, { width: 1440, height: 900 }, { width: 800, height: 600 }, { width: 600, height: 425 }, { width: 760, height: 780 }]) {
@@ -226,10 +246,81 @@ async function main() {
       assert(action && action.x >= 0 && action.x + action.width <= viewport.width && action.height >= 44, "Primary action must remain reachable and readable");
       await responsive.evaluate(() => window.scrollTo(0, 0));
       await responsive.screenshot({ path: path.join(output, `layout-${viewport.width}.png`), fullPage: true });
+      await responsive.emulateMedia({ colorScheme: "dark" });
+      await responsive.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+      assert.equal(await responsive.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+      await checkReadability(responsive);
+      await responsive.screenshot({ path: path.join(output, `layout-dark-${viewport.width}.png`), fullPage: true });
       await responsive.close();
     }
+    const themed = await openFixture("persisted-theme", { width: 760, height: 780 });
+    assert.equal(await themed.locator("html").getAttribute("lang"), "en");
+    await themed.emulateMedia({ colorScheme: "dark" });
+    await themed.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+    await themed.locator("#app-settings").click();
+    await themed.locator("#theme").selectOption("light");
+    await themed.waitForFunction(() => window.fixture.state.settings.theme === "light");
+    assert.equal(await themed.locator("html").getAttribute("data-theme"), "light");
+    await checkReadability(themed);
+    await themed.locator("#theme").selectOption("dark");
+    await themed.waitForFunction(() => window.fixture.state.settings.theme === "dark");
+    await themed.emulateMedia({ colorScheme: "light" });
+    assert.equal(await themed.locator("html").getAttribute("data-theme"), "dark");
+    await checkReadability(themed);
+    await themed.screenshot({ path: path.join(output, "settings-dark-fixture.png"), fullPage: true });
+    await themed.keyboard.press("Escape");
+    assert.equal(await themed.locator("#settings-dialog").isVisible(), false);
+    assert.equal(await themed.locator("#app-settings").evaluate((element) => element === document.activeElement), true);
+    await themed.reload();
+    await themed.waitForFunction(() => document.getElementById("theme").value === "dark");
+    assert.equal(await themed.locator("html").getAttribute("data-theme"), "dark");
+    await themed.screenshot({ path: path.join(output, "dark-fixture.png"), fullPage: true });
+    await checkReadability(themed);
+    await themed.locator("#advanced-panel > summary").click();
+    await themed.locator("#command-panel > summary").click();
+    await checkReadability(themed);
+    await themed.locator("#input-mode").selectOption("uhid");
+    assert.match(await themed.locator("#command").textContent(), /--keyboard=uhid/);
+    assert.match(await themed.locator("#command").textContent(), /--mouse=uhid/);
+    await themed.locator("#start").click();
+    await themed.waitForFunction(() => !document.getElementById("stop").hidden);
+    assert.equal(await themed.evaluate(() => window.fixture.calls.filter((call) => call.method === "start").at(-1).payload.options.inputMode), "uhid");
+    await themed.locator("#app-settings").click();
+    assert.equal(await themed.locator("#theme").isEnabled(), true);
+    await themed.locator("#theme").selectOption("system");
+    await themed.waitForFunction(() => window.fixture.state.settings.theme === "system");
+    assert.equal(await themed.locator("html").getAttribute("data-theme"), "light");
+    await themed.emulateMedia({ colorScheme: "dark" });
+    await themed.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+    await themed.locator("#settings-done").click();
+    await themed.locator("#stop").click();
+    await themed.waitForFunction(() => !document.getElementById("start").hidden);
+    await themed.locator("#control").uncheck();
+    assert.equal(await themed.locator("#input-mode").isDisabled(), true);
+    assert.doesNotMatch(await themed.locator("#command").textContent(), /--keyboard=uhid|--mouse=uhid/);
+    await themed.locator("#control").check();
+    await themed.locator("#start").click();
+    await themed.waitForFunction(() => !document.getElementById("stop").hidden);
+    await themed.evaluate(() => {
+      window.fixture.crash();
+      window.fixture.state.logs.push({ id: 3, time: "12:00:02", level: "error", text: "Injecting input events requires INJECT_EVENTS permission" });
+    });
+    await themed.waitForFunction(() => document.getElementById("error-text").textContent.includes("Android blocked input"));
+    await checkReadability(themed);
+    await themed.locator("#help").click();
+    await checkReadability(themed);
+    await themed.keyboard.press("Escape");
+    await themed.close();
+
+    const themeFailure = await openFixture("save-error");
+    await themeFailure.locator("#app-settings").click();
+    await themeFailure.locator("#theme").selectOption("dark");
+    await themeFailure.waitForFunction(() => document.getElementById("theme-save-state").textContent.includes("access denied"));
+    await checkReadability(themeFailure);
+    await themeFailure.close();
+
     assert.deepEqual(consoleErrors, []);
-    console.log("PASS: preset, manual controls, persistence, USB/Wi-Fi selection, unauthorized device, missing engine, failed save, start/stop, disconnect, safe logs, help dialog, responsive layouts.");
+    console.log("PASS: preset, manual controls, persistence, USB/Wi-Fi selection, unauthorized device, missing engine, failed save, start/stop, disconnect, safe logs, help dialog, responsive layouts, setup confirmation, theme persistence, system theme changes, UHID input, and actionable input errors.");
     console.log("Browser fixtures simulate devices. Real ADB, Windows WebView2 and phone mirroring are not exercised by these UI checks.");
     console.log("PASS: embedded Inter rendering, text at least 12px, primary controls at least 14px, computed text contrast at least 4.5:1, and reachable controls at 600px, 800px, 960px and 1440px widths.");
 

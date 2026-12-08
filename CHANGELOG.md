@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 - 2026-12-08
+
+- Add System, Light, and Dark themes under Settings, saved across launches.
+- Switch all interface labels, help, and app-generated errors to English.
+- Clarify scrcpy folder setup and confirm success after runtime validation.
+- Add an optional UHID input mode and guidance for Android input permission errors.
+
 ## 1.1.0 - 2026-12-07
 
 Initial repository release.

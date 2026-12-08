@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,49 +10,73 @@
 <body>
 <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><!-- ICONS --></svg>
 <div class="app-shell">
-  <header class="toolbar"><h1>Mirroring</h1><button id="help" class="quiet-button">Bantuan</button></header>
+  <header class="toolbar"><h1>Mirroring</h1><nav aria-label="App"><button id="app-settings" class="quiet-button">Settings</button><button id="help" class="quiet-button">Help</button></nav></header>
   <main>
-    <div id="error" class="error-notice" role="alert" hidden><span id="error-text"></span><button id="dismiss-error" class="quiet-button">Tutup</button></div>
+    <div id="error" class="error-notice" role="alert" hidden><span id="error-text"></span><button id="dismiss-error" class="quiet-button">Close</button></div>
+    <p id="setup-notice" class="success-notice" role="status" hidden></p>
     <section class="device-section" aria-labelledby="device-heading">
-      <div class="device-heading"><label id="device-heading" for="devices">Perangkat</label><button id="browse" class="quiet-button">Pilih folder scrcpy</button></div>
-      <div class="device-toolbar"><select id="devices" aria-describedby="device-hint"><option value="">Belum ada perangkat</option></select><button id="scan"><span>Pindai ulang</span></button></div>
-      <p id="device-hint" class="hint">Aktifkan USB debugging, sambungkan HP, lalu izinkan koneksi.</p>
+      <div class="device-heading"><label id="device-heading" for="devices">Device</label><button id="browse" class="quiet-button">Choose scrcpy folder</button></div>
+      <div class="device-toolbar"><select id="devices" aria-describedby="device-hint"><option value="">No devices found</option></select><button id="scan"><span>Refresh</span></button></div>
+      <p id="device-hint" class="hint">Enable USB debugging, connect your phone, and allow the connection.</p>
+      <p id="setup-hint" class="hint">Extract the official scrcpy Windows ZIP first. Choose the extracted folder containing scrcpy.exe, adb.exe, and scrcpy-server.</p>
     </section>
     <form id="settings">
       <fieldset id="options-fieldset">
-        <legend class="sr-only">Pengaturan mirroring</legend>
-        <div class="section-heading"><h2 id="quality-heading">Kualitas</h2><span id="save-state" class="save-state" role="status">Disimpan lokal</span></div>
-        <div class="form-row"><label for="preset">Preset</label><select id="preset"><option value="hemat">Hemat</option><option value="seimbang">Seimbang</option><option value="tajam">Tajam</option><option value="custom" disabled>Kustom</option></select></div>
+        <legend class="sr-only">Mirroring settings</legend>
+        <div class="section-heading"><h2 id="quality-heading">Quality</h2><span id="save-state" class="save-state" role="status">Saved locally</span></div>
+        <div class="form-row"><label for="preset">Preset</label><select id="preset"><option value="low">Low usage</option><option value="balanced">Balanced</option><option value="high">High quality</option><option value="custom" disabled>Custom</option></select></div>
         <div class="field-grid">
-          <div class="field"><label for="max-size">Resolusi maksimum</label><select id="max-size" name="maxSize"><option value="800">800 px</option><option value="1024" selected>1024 px</option><option value="1280">1280 px</option><option value="1600">1600 px</option><option value="1920">1920 px</option><option value="2160">2160 px</option><option value="0">Resolusi asli</option></select></div>
+          <div class="field"><label for="max-size">Maximum resolution</label><select id="max-size" name="maxSize"><option value="800">800 px</option><option value="1024" selected>1024 px</option><option value="1280">1280 px</option><option value="1600">1600 px</option><option value="1920">1920 px</option><option value="2160">2160 px</option><option value="0">Native resolution</option></select></div>
           <div class="field"><label for="max-fps">Frame rate</label><select id="max-fps" name="maxFps"><option value="15">15 FPS</option><option value="24">24 FPS</option><option value="30" selected>30 FPS</option><option value="60">60 FPS</option><option value="90">90 FPS</option><option value="120">120 FPS</option></select></div>
         </div>
-        <p class="hint resolution-hint">Resolusi membatasi sisi terpanjang. Rasio layar tetap.</p>
-        <div class="form-row bitrate-row"><label for="bit-rate">Bitrate video</label><div class="number-field"><input id="bit-rate" name="bitRate" type="number" min="1" max="100" step="1" value="4" required inputmode="numeric" aria-describedby="bitrate-unit"><span id="bitrate-unit">Mbps</span></div></div>
+        <p class="hint resolution-hint">Limits the longest edge. Keeps the screen aspect ratio.</p>
+        <div class="form-row bitrate-row"><label for="bit-rate">Video bitrate</label><div class="number-field"><input id="bit-rate" name="bitRate" type="number" min="1" max="100" step="1" value="4" required inputmode="numeric" aria-describedby="bitrate-unit"><span id="bitrate-unit">Mbps</span></div></div>
         <div class="common-options">
-          <label class="check-option" for="control"><input id="control" name="control" type="checkbox" checked><span>Kontrol dari PC<small>Mouse dan keyboard</small></span></label>
-          <label class="check-option" for="audio"><input id="audio" name="audio" type="checkbox" checked><span>Audio ke PC<small>Android 11 atau lebih baru</small></span></label>
+          <label class="check-option" for="control"><input id="control" name="control" type="checkbox" checked><span>Control from PC<small>Mouse and keyboard</small></span></label>
+          <label class="check-option" for="audio"><input id="audio" name="audio" type="checkbox" checked><span>Audio on PC<small>Android 11 or later</small></span></label>
         </div>
         <details id="advanced-panel" class="advanced-panel">
-          <summary>Opsi lanjutan</summary>
+          <summary>Advanced options</summary>
           <div class="advanced-content">
-            <div class="form-row"><label for="codec">Codec video</label><select id="codec" name="codec"><option value="h264">H.264 (disarankan)</option><option value="h265">H.265</option><option value="av1">AV1</option></select></div>
-            <fieldset id="power-options" class="power-options"><legend class="sr-only">Daya perangkat</legend><label class="check-option" for="screen-off"><input id="screen-off" name="screenOff" type="checkbox"><span>Matikan layar HP saat mirroring</span></label><label class="check-option" for="stay-awake"><input id="stay-awake" name="stayAwake" type="checkbox"><span>Tetap terjaga saat dicas</span></label></fieldset>
-            <p id="power-hint" class="hint" hidden>Aktifkan Kontrol dari PC untuk mengatur daya perangkat.</p>
-            <label class="check-option" for="always-on-top"><input id="always-on-top" name="alwaysOnTop" type="checkbox"><span>Jendela selalu di atas</span></label>
-            <label class="check-option" for="fullscreen"><input id="fullscreen" name="fullscreen" type="checkbox"><span>Mulai dalam layar penuh</span></label>
-            <div class="engine-settings"><div class="engine-heading"><strong id="engine-version">Memeriksa scrcpy</strong></div><p id="engine-path" class="engine-path">Pilih folder instalasi scrcpy</p></div>
-            <details id="command-panel" class="command-panel"><summary>Perintah scrcpy</summary><div class="command-row"><code id="command"></code><button id="copy-command" type="button" class="icon-button" aria-label="Salin perintah" title="Salin perintah"><svg class="icon"><use href="#icon-copy"/></svg></button></div></details>
-            <p class="version">Layar 1.1.0</p>
+            <div class="form-row"><label for="codec">Video codec</label><select id="codec" name="codec"><option value="h264">H.264 (recommended)</option><option value="h265">H.265</option><option value="av1">AV1</option></select></div>
+            <div class="form-row"><label for="input-mode">Input mode</label><select id="input-mode" name="inputMode" aria-describedby="input-hint"><option value="sdk">Standard (SDK)</option><option value="uhid">Physical keyboard and mouse (UHID)</option></select></div>
+            <p id="input-hint" class="hint">If standard input does not work, try UHID. In UHID mode, press Alt or Super to release the mouse. Older Android devices may not support UHID.</p>
+            <fieldset id="power-options" class="power-options"><legend class="sr-only">Device power</legend><label class="check-option" for="screen-off"><input id="screen-off" name="screenOff" type="checkbox"><span>Turn off phone screen while mirroring</span></label><label class="check-option" for="stay-awake"><input id="stay-awake" name="stayAwake" type="checkbox"><span>Stay awake while charging</span></label></fieldset>
+            <p id="power-hint" class="hint" hidden>Enable Control from PC to change device power settings.</p>
+            <label class="check-option" for="always-on-top"><input id="always-on-top" name="alwaysOnTop" type="checkbox"><span>Always on top</span></label>
+            <label class="check-option" for="fullscreen"><input id="fullscreen" name="fullscreen" type="checkbox"><span>Start in fullscreen</span></label>
+            <div class="engine-settings"><div class="engine-heading"><strong id="engine-version">Checking scrcpy</strong></div><p id="engine-path" class="engine-path">Choose the scrcpy installation folder</p></div>
+            <details id="command-panel" class="command-panel"><summary>scrcpy command</summary><div class="command-row"><code id="command"></code><button id="copy-command" type="button" class="icon-button" aria-label="Copy command" title="Copy command"><svg class="icon"><use href="#icon-copy"/></svg></button></div></details>
+            <p class="version">Layar 1.2.0</p>
           </div>
         </details>
       </fieldset>
     </form>
-    <details id="logs-panel" class="logs-panel"><summary>Log sesi <span id="log-count"></span></summary><div id="logs" class="logs" role="log" aria-label="Log scrcpy"><p class="hint">Belum ada log.</p></div><button id="copy-logs" class="quiet-button">Salin log</button></details>
+    <details id="logs-panel" class="logs-panel"><summary>Session logs <span id="log-count"></span></summary><div id="logs" class="logs" role="log" aria-label="scrcpy logs"><p class="hint">No logs yet.</p></div><button id="copy-logs" class="quiet-button">Copy logs</button></details>
   </main>
-  <footer class="action-bar"><div class="session-info" aria-live="polite"><div><strong id="session-label">Menunggu perangkat</strong><span id="elapsed" hidden>00:00</span></div><p id="session-hint">Jendela scrcpy terbuka terpisah.</p></div><button id="start" class="primary-button" disabled><span>Mulai mirroring</span></button><button id="stop" class="stop-button" hidden><span>Hentikan sesi</span></button></footer>
+  <footer class="action-bar"><div class="session-info" aria-live="polite"><div><strong id="session-label">Waiting for a device</strong><span id="elapsed" hidden>00:00</span></div><p id="session-hint">scrcpy opens in a separate window.</p></div><button id="start" class="primary-button" disabled><span>Start mirroring</span></button><button id="stop" class="stop-button" hidden><span>Stop session</span></button></footer>
 </div>
-<dialog id="help-dialog" aria-labelledby="help-heading"><div class="dialog-heading"><h2 id="help-heading">Hubungkan perangkat</h2><button id="close-help" class="quiet-button">Tutup</button></div><ol><li>Aktifkan <strong>USB debugging</strong> di Opsi pengembang HP.</li><li>Hubungkan kabel USB yang mendukung data. Buka kunci HP dan izinkan komputer ini.</li><li>Klik <strong>Pindai ulang</strong>, pilih HP, lalu mulai mirroring.</li></ol><p><strong>Kontrol dari PC</strong> mengaktifkan mouse dan keyboard. Hentikan sesi terlebih dahulu untuk mengubah opsi ini. Sebagian HP memerlukan izin tambahan untuk input di Opsi pengembang.</p><p>Perangkat ADB Wi-Fi yang sudah terhubung juga muncul di daftar. Pairing Wi-Fi dilakukan lewat ADB.</p><p>Unduh scrcpy Windows dari github.com/Genymobile/scrcpy/releases, lalu ekstrak seluruh paket. Klik Pilih folder scrcpy dan pilih folder yang berisi scrcpy.exe, adb.exe, scrcpy-server, serta DLL aslinya. scrcpy dan ADB tidak disertakan dalam Layar.</p><p>Video Netflix dan konten berproteksi dapat tampil hitam karena DRM.</p><p class="author-credit">Dibuat oleh <strong>reinharrt</strong><br><button id="author-link" class="link-button">github.com/reinharrt</button></p><button id="help-done" class="primary-button">Mengerti</button></dialog>
+<dialog id="settings-dialog" aria-labelledby="settings-heading">
+  <div class="dialog-heading"><h2 id="settings-heading">Settings</h2><button id="close-settings" class="quiet-button">Close</button></div>
+  <div class="field"><label for="theme">Theme</label><select id="theme" aria-describedby="theme-hint"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
+  <p id="theme-hint" class="hint">Choose a theme or follow your Windows appearance.</p>
+  <p id="theme-save-state" class="save-state" role="status">Saved locally</p>
+  <button id="settings-done" class="primary-button">Done</button>
+</dialog>
+<dialog id="help-dialog" aria-labelledby="help-heading">
+  <div class="dialog-heading"><h2 id="help-heading">Setup and controls</h2><button id="close-help" class="quiet-button">Close</button></div>
+  <h3>Choose your scrcpy folder</h3>
+  <ol><li>Download the Windows ZIP from github.com/Genymobile/scrcpy/releases.</li><li>Extract the entire ZIP. Keep scrcpy.exe, adb.exe, scrcpy-server, and the included DLLs together.</li><li>Click <strong>Choose scrcpy folder</strong> and select that extracted folder. Wait for <strong>scrcpy setup successful</strong>.</li></ol>
+  <h3>Connect your phone</h3>
+  <ol><li>Enable <strong>USB debugging</strong> in your phone's Developer options.</li><li>Connect a USB data cable. Unlock your phone and allow this computer.</li><li>Click <strong>Refresh</strong>, choose your phone, then <strong>Start mirroring</strong>.</li></ol>
+  <h3>Mouse or keyboard not working?</h3>
+  <p>Enable <strong>Control from PC</strong> before starting, then click inside the separate scrcpy window to control your phone.</p>
+  <p>On Xiaomi, Redmi, and POCO phones, standard input may need <strong>USB debugging (Security Settings)</strong> in Developer options. Enable it if available, then reboot the phone. This permission is separate from USB debugging. An <strong>INJECT_EVENTS</strong> error in the logs indicates that Android blocked input.</p>
+  <p>Alternatively, stop the session and try <strong>Advanced options &gt; Input mode &gt; Physical keyboard and mouse (UHID)</strong>. In UHID mode, press Alt or Super to release the mouse. You may need to set your physical keyboard layout on the phone. Older Android devices may not support UHID.</p>
+  <p>Devices already connected through ADB Wi-Fi also appear in the list. Use ADB separately for wireless pairing.</p>
+  <p>Layar uses your existing scrcpy installation. It does not include scrcpy or ADB. Netflix and other protected video may appear black because of DRM.</p>
+  <p class="author-credit">Created by <strong>reinharrt</strong><br><button id="author-link" class="link-button">github.com/reinharrt</button></p><button id="help-done" class="primary-button">Got it</button>
+</dialog>
 <div id="toast" class="toast" role="status" hidden></div>
 <script>/* APP_SCRIPT */</script>
 </body>

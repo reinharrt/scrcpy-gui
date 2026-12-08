@@ -5,24 +5,32 @@
   const pending = new Map();
   const nativeToken = "__NATIVE_TOKEN__";
   const presets = {
-    hemat: { maxSize: 1024, maxFps: 30, bitRate: 4, codec: "h264" },
-    seimbang: { maxSize: 1600, maxFps: 60, bitRate: 8, codec: "h264" },
-    tajam: { maxSize: 1920, maxFps: 60, bitRate: 12, codec: "h264" },
+    low: { maxSize: 1024, maxFps: 30, bitRate: 4, codec: "h264" },
+    balanced: { maxSize: 1600, maxFps: 60, bitRate: 8, codec: "h264" },
+    high: { maxSize: 1920, maxFps: 60, bitRate: 12, codec: "h264" },
   };
   const model = {
-    settings: { toolPath: "", serial: "", options: {} },
+    settings: { toolPath: "", serial: "", theme: "system", options: {} },
     devices: [], state: null, busy: "", scanning: false, dirty: false,
     sequence: 0, revision: 0, saveTimer: null, pollTimer: null, lastLogID: 0, saving: null,
   };
+  const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+  function applyTheme() {
+    const theme = model.settings.theme || "system";
+    byId("theme").value = theme;
+    document.documentElement.dataset.theme = theme === "system" ? (systemTheme.matches ? "dark" : "light") : theme;
+  }
+  systemTheme.addEventListener("change", applyTheme);
+  applyTheme();
   const rpc = (method, payload = null) => new Promise((resolve, reject) => {
     if (typeof window.nativeRequest !== "function") {
-      reject(new Error("Buka Layar.exe untuk menghubungkan perangkat."));
+      reject(new Error("Open Layar.exe to connect a device."));
       return;
     }
     const id = ++model.sequence;
     const timeout = method === "browse" ? null : setTimeout(() => {
       pending.delete(id);
-      reject(new Error("Operasi terlalu lama. Periksa koneksi, lalu coba lagi."));
+      reject(new Error("The operation timed out. Check the connection and try again."));
     }, 20000);
     pending.set(id, { resolve, reject, timeout });
     Promise.resolve(window.nativeRequest(nativeToken, id, method, payload)).catch((error) => {
@@ -63,6 +71,7 @@
     for (const name of ["maxSize", "maxFps"]) setSelect(name, options[name]);
     byId("bit-rate").value = options.bitRate;
     byId("codec").value = options.codec;
+    byId("input-mode").value = options.inputMode || "sdk";
     for (const name of ["control", "audio", "screenOff", "stayAwake", "alwaysOnTop", "fullscreen"]) {
       form.elements.namedItem(name).checked = name === "control" ? options.control !== false : Boolean(options[name]);
     }
@@ -72,6 +81,7 @@
     const options = {};
     for (const name of ["maxSize", "maxFps", "bitRate"]) options[name] = Number(form.elements.namedItem(name).value);
     options.codec = byId("codec").value;
+    options.inputMode = byId("input-mode").value;
     for (const name of ["control", "audio", "screenOff", "stayAwake", "alwaysOnTop", "fullscreen"]) options[name] = form.elements.namedItem(name).checked;
     return options;
   }
@@ -82,6 +92,7 @@
     byId("preset").value = selectedPreset?.[0] || "custom";
     const serial = model.settings.serial || "DEVICE_SERIAL";
     const args = [`--serial=${serial}`, `--max-size=${options.maxSize}`, `--max-fps=${options.maxFps}`, `--video-bit-rate=${options.bitRate}M`, `--video-codec=${options.codec}`, "--window-title=Layar"];
+    if (options.control && options.inputMode === "uhid") args.push("--keyboard=uhid", "--mouse=uhid");
     for (const [enabled, flag] of [[!options.control, "--no-control"], [!options.audio, "--no-audio"], [options.screenOff, "--turn-screen-off"], [options.stayAwake, "--stay-awake"], [options.alwaysOnTop, "--always-on-top"], [options.fullscreen, "--fullscreen"]]) {
       if (enabled) args.push(flag);
     }
@@ -89,12 +100,12 @@
     const engine = model.state?.tools.scrcpy || "scrcpy.exe";
     byId("command").textContent = [quote(engine), ...args.map(quote)].join(" ");
   }
-  const deviceStatus = (state) => ({ device: "Siap", unauthorized: "Izinkan di HP", offline: "Offline", "no permissions": "Izin USB diperlukan" }[state] || state);
+  const deviceStatus = (state) => ({ device: "Ready", unauthorized: "Allow on phone", offline: "Offline", "no permissions": "USB permission required" }[state] || state);
   function renderDevices() {
     const select = byId("devices");
     select.replaceChildren();
     if (!model.devices.length) {
-      select.add(new Option("Belum ada perangkat", ""));
+      select.add(new Option("No devices found", ""));
     } else {
       for (const device of model.devices) {
         select.add(new Option(`${device.name} (${device.connection}, ${deviceStatus(device.state).toLowerCase()})`, device.serial));
@@ -109,35 +120,39 @@
     const device = model.devices.find((device) => device.serial === model.settings.serial);
     const ready = device?.state === "device" && Boolean(state?.tools.scrcpy) && !state?.tools.error;
     byId("options-fieldset").disabled = running || Boolean(model.busy);
+    byId("theme").disabled = Boolean(model.busy);
     byId("devices").disabled = running || Boolean(model.busy) || model.scanning || !model.devices.length;
     byId("power-options").disabled = !byId("control").checked || running || Boolean(model.busy);
+    byId("input-mode").disabled = !byId("control").checked || running || Boolean(model.busy);
     byId("power-hint").hidden = byId("control").checked;
     byId("browse").disabled = running || Boolean(model.busy) || model.scanning;
     byId("scan").disabled = Boolean(model.busy) || model.scanning;
-    byId("scan").querySelector("span").textContent = model.scanning ? "Memindai..." : "Pindai ulang";
+    byId("scan").querySelector("span").textContent = model.scanning ? "Scanning..." : "Refresh";
     byId("start").hidden = running;
     byId("start").disabled = !ready || Boolean(model.busy) || model.scanning;
-    byId("start").querySelector("span").textContent = model.busy === "start" ? "Memulai..." : "Mulai mirroring";
+    byId("start").querySelector("span").textContent = model.busy === "start" ? "Starting..." : "Start mirroring";
     byId("stop").hidden = !running;
     byId("stop").disabled = Boolean(model.busy) || Boolean(state?.stopping);
-    byId("stop").querySelector("span").textContent = model.busy === "stop" || state?.stopping ? "Menghentikan..." : "Hentikan sesi";
-    byId("device-hint").textContent = device ? (device.state === "unauthorized" ? "Buka kunci HP, lalu izinkan USB debugging." : device.serial) : "Aktifkan USB debugging, sambungkan HP, lalu izinkan koneksi.";
-    byId("session-label").textContent = running ? "Sesi berjalan" : ready ? "Siap" : "Menunggu perangkat";
+    byId("stop").querySelector("span").textContent = model.busy === "stop" || state?.stopping ? "Stopping..." : "Stop session";
+    byId("device-hint").textContent = device ? (device.state === "unauthorized" ? "Unlock your phone and allow USB debugging." : device.serial) : "Enable USB debugging, connect your phone, and allow the connection.";
+    byId("session-label").textContent = running ? "Session running" : ready ? "Ready" : "Waiting for a device";
     byId("elapsed").hidden = !running;
     if (running) {
       const seconds = Math.max(0, Math.floor((Date.now() - state.startedAt) / 1000));
       byId("elapsed").textContent = `${String(Math.floor(seconds / 60)).padStart(2,"0")}:${String(seconds % 60).padStart(2,"0")}`;
     }
-    byId("session-hint").textContent = running ? "Hentikan sesi untuk mengubah pengaturan." : ready ? (byId("control").checked ? "Mouse dan keyboard akan aktif." : "Tampilan saja. Input PC dinonaktifkan.") : "Hubungkan perangkat untuk memulai.";
+    byId("session-hint").textContent = running ? (byId("control").checked ? "Click inside the scrcpy window to control your phone." : "Read-only mirroring. PC input disabled.") : ready ? (byId("control").checked ? "Mouse and keyboard control enabled." : "Read-only mirroring. PC input disabled.") : "Connect a device to get started.";
   }
   function renderState(state, initialize = false) {
     const previousError = model.state?.lastError;
     model.state = state;
-    if (initialize) { model.settings = state.settings; applyOptions(state.settings.options); }
-    byId("engine-version").textContent = state.tools.version ? state.tools.version.split(" <")[0] : "scrcpy belum siap";
-    byId("engine-path").textContent = state.tools.scrcpy || "Pilih lokasi engine";
+    if (initialize) { model.settings = state.settings; applyTheme(); applyOptions(state.settings.options); }
+    byId("engine-version").textContent = state.tools.version ? state.tools.version.split(" <")[0] : "scrcpy is not ready";
+    byId("engine-path").textContent = state.tools.scrcpy || "Choose the scrcpy folder";
     byId("engine-path").title = state.tools.scrcpy || state.tools.error || "";
+    byId("setup-hint").hidden = Boolean(state.tools.scrcpy) && !state.tools.error;
     const logs = state.logs || [];
+    let inputBlocked = false;
     byId("log-count").textContent = logs.length ? String(logs.length) : "";
     if ((logs.at(-1)?.id || 0) !== model.lastLogID) {
       const container = byId("logs");
@@ -150,29 +165,39 @@
         row.append(time, text); container.append(row);
       }
       if (atBottom) container.scrollTop = container.scrollHeight;
+      inputBlocked = logs.some((entry) => entry.id > model.lastLogID && /INJECT_EVENTS|Injecting input events requires/.test(entry.text));
       model.lastLogID = logs.at(-1)?.id || 0;
     }
     if (state.lastError && state.lastError !== previousError) { showError(new Error(state.lastError)); byId("logs-panel").open = true; }
+    if (inputBlocked) {
+      showError(new Error("Android blocked input. Enable USB debugging (Security Settings) on your phone and reboot, or stop the session and try UHID under Advanced options > Input mode."));
+      byId("logs-panel").open = true;
+    }
     renderControls(); updateOptions();
   }
-  function setSaveState(text, className = "") { byId("save-state").textContent = text; byId("save-state").className = `save-state ${className}`; }
+  function setSaveState(text, className = "") {
+    for (const id of ["save-state", "theme-save-state"]) {
+      byId(id).textContent = text;
+      byId(id).className = `save-state ${className}`;
+    }
+  }
   async function save() {
     if (model.saving) { try { await model.saving; } catch { return; } if (model.dirty) return save(); return; }
     if (!model.dirty) return;
-    if (!form.checkValidity()) { setSaveState("Periksa bitrate", "failed"); return; }
+    if (!form.checkValidity()) { setSaveState("Check the bitrate", "failed"); return; }
     const revision = model.revision;
     const settings = readSettings();
-    setSaveState("Menyimpan...");
+    setSaveState("Saving...");
     try {
       model.saving = rpc("save", settings);
       await model.saving;
-      if (model.revision === revision) { model.dirty = false; setSaveState("Disimpan lokal"); }
-    } catch (error) { setSaveState("Gagal disimpan", "failed"); showError(error); }
+      if (model.revision === revision) { model.dirty = false; setSaveState("Saved locally"); }
+    } catch (error) { setSaveState("Save failed", "failed"); byId("theme-save-state").textContent = `Save failed. ${error.message}`; showError(error); }
     finally { model.saving = null; }
   }
   function markDirty() {
     model.dirty = true; model.revision++;
-    setSaveState("Belum disimpan", "dirty");
+    setSaveState("Unsaved changes", "dirty");
     clearTimeout(model.saveTimer);
     model.saveTimer = setTimeout(save, 600);
   }
@@ -187,7 +212,8 @@
         markDirty();
       }
       renderState(response.state);
-    } catch (error) { showError(error); try { renderState(await rpc("state")); } catch {} }
+      return true;
+    } catch (error) { showError(error); try { renderState(await rpc("state")); } catch {} return false; }
     finally { model.scanning = false; renderDevices(); renderControls(); updateOptions(); }
   }
   async function action(name, operation) {
@@ -205,7 +231,7 @@
     model.settings.serial = byId("devices").value;
     const device = model.devices.find((device) => device.serial === model.settings.serial);
     renderControls(); updateOptions(); markDirty();
-    if (device?.state !== "device") showError(new Error(device?.state === "unauthorized" ? "Buka kunci HP, lalu izinkan USB debugging untuk komputer ini." : "Perangkat belum siap. Periksa kabel atau sambungan ADB."));
+    if (device?.state !== "device") showError(new Error(device?.state === "unauthorized" ? "Unlock your phone and allow USB debugging for this computer." : "The device is not ready. Check the cable or ADB connection."));
     else clearError();
   });
   form.addEventListener("submit", (event) => event.preventDefault());
@@ -226,23 +252,34 @@
     if (!form.reportValidity()) return;
     action("start", async () => {
       const state = await rpc("start", readSettings());
-      model.dirty = false; setSaveState("Disimpan lokal"); renderState(state);
+      model.dirty = false; setSaveState("Saved locally"); renderState(state);
     });
   });
   byId("stop").addEventListener("click", () => action("stop", async () => { await rpc("stop"); renderState(await rpc("state")); }));
   byId("browse").addEventListener("click", async () => {
     let selected = false;
+    byId("setup-notice").hidden = true;
     await action("browse", async () => {
       const path = await rpc("browse");
       if (!path) return;
       const settings = { ...readSettings(), toolPath: path };
       await rpc("save", settings);
-      model.settings.toolPath = path; model.dirty = false; setSaveState("Disimpan lokal");
+      model.settings.toolPath = path; model.dirty = false; setSaveState("Saved locally");
       selected = true;
     });
-    if (selected) await scan();
+    if (selected && await scan()) {
+      const version = byId("engine-version").textContent;
+      byId("setup-notice").textContent = `scrcpy setup successful. ${version} is ready. Choose a device to start mirroring.`;
+      byId("setup-notice").hidden = false;
+    }
   });
   byId("dismiss-error").addEventListener("click", clearError);
+  byId("theme").addEventListener("change", () => {
+    model.settings.theme = byId("theme").value;
+    applyTheme(); markDirty();
+  });
+  byId("app-settings").addEventListener("click", () => byId("settings-dialog").showModal());
+  for (const id of ["close-settings", "settings-done"]) byId(id).addEventListener("click", () => byId("settings-dialog").close());
   byId("author-link").addEventListener("click", () => rpc("open-author").catch(showError));
   byId("help").addEventListener("click", () => byId("help-dialog").showModal());
   for (const id of ["close-help", "help-done"]) byId(id).addEventListener("click", () => byId("help-dialog").close());
@@ -252,9 +289,9 @@
       else {
         const field = document.createElement("textarea"); field.value = text; field.style.position = "fixed"; field.style.opacity = "0";
         document.body.append(field); field.select(); const copied = document.execCommand("copy"); field.remove();
-        if (!copied) throw new Error("Clipboard tidak tersedia.");
+        if (!copied) throw new Error("The clipboard is unavailable.");
       }
-      toast("Disalin ke clipboard");
+      toast("Copied to clipboard");
     } catch (error) { showError(error); }
   }
   byId("copy-command").addEventListener("click", () => copy(byId("command").textContent));

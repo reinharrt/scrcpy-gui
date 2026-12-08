@@ -23,7 +23,7 @@ npx playwright install --with-deps chromium
 npm run test:ui
 ```
 
-The tests use explicitly simulated devices. They check saved settings, presets, manual values, invalid bitrate, control dependencies, unavailable devices, missing runtime selection, safe log rendering, the author link, and responsive layouts. Readability checks verify embedded Inter rendering, a 12 px text floor, 14 px primary controls, and calculated text contrast of at least 4.5:1. This is not a full accessibility certification.
+The tests use explicitly simulated devices. They check saved settings, presets, manual values, invalid bitrate, control dependencies, unavailable devices, missing runtime selection, safe log rendering, the author link, responsive layouts, theme persistence, live system appearance changes, setup success and failure, and SDK/UHID control arguments. Readability checks verify embedded Inter rendering, a 12 px text floor, 14 px primary controls, and calculated text contrast of at least 4.5:1. This is not a full accessibility certification.
 
 Set `CHROMIUM_PATH` to an installed Chromium-compatible browser when needed. Screenshots are written to `ui-test-results` and are not included in Git.
 
@@ -48,6 +48,8 @@ x86_64-w64-mingw32-windres -i layar.rc -o ../../cmd/layar/resource_windows_amd64
 ## UI decisions
 
 This is a single-session utility. Device and preset choices use compact selects. Secondary controls and logs use disclosure sections. The default view avoids decorative SVG icons and duplicated session panels. The neutral palette reserves blue for actions and selected controls. Inter 4.1 is embedded locally without a font CDN.
+
+Theme styling uses semantic CSS colors, `color-scheme`, and a `prefers-color-scheme` listener. Theme preference is stored with the existing settings file. References: [CSS color-scheme](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/color-scheme) and [system theme detection](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/prefers-color-scheme).
 
 References: [Windows commanding](https://learn.microsoft.com/en-us/windows/apps/design/basics/commanding-basics), [combo boxes](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/combo-box), [expanders](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/expander), and [typography](https://learn.microsoft.com/en-us/windows/apps/design/signature-experiences/typography).
 

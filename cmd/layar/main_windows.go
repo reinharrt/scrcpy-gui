@@ -40,7 +40,7 @@ func main() {
 		return
 	}
 	if err := licenses.Write(filepath.Join(configDir, "licenses")); err != nil {
-		alert("Lisensi komponen gagal disimpan: " + err.Error())
+		alert("Could not save component licenses: " + err.Error())
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -48,7 +48,7 @@ func main() {
 	view := webview.NewWithOptions(webview.WebViewOptions{DataPath: filepath.Join(configDir, "WebView2"), AutoFocus: true, WindowOptions: webview.WindowOptions{Title: "Layar | scrcpy", Width: 760, Height: 720, Center: true, IconId: 1}})
 	if view == nil {
 		cancel()
-		alert("WebView2 Runtime belum tersedia. Pasang Microsoft Edge WebView2 Evergreen Runtime, lalu buka Layar lagi.")
+		alert("WebView2 Runtime is unavailable. Install Microsoft Edge WebView2 Evergreen Runtime, then reopen Layar.")
 		return
 	}
 	defer view.Destroy()
@@ -110,6 +110,6 @@ func main() {
 	cancel()
 	workers.Wait()
 	if err := controller.Stop(); err != nil {
-		alert("scrcpy gagal ditutup: " + err.Error())
+		alert("Could not close scrcpy: " + err.Error())
 	}
 }

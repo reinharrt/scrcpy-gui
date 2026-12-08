@@ -16,7 +16,19 @@ import (
 type Settings struct {
 	ToolPath string  `json:"toolPath"`
 	Serial   string  `json:"serial"`
+	Theme    string  `json:"theme"`
 	Options  Options `json:"options"`
+}
+
+func (s *Settings) normalizeTheme() error {
+	switch s.Theme {
+	case "":
+		s.Theme = "system"
+	case "system", "light", "dark":
+	default:
+		return errors.New("Choose System, Light, or Dark for the app theme.")
+	}
+	return nil
 }
 
 type Tools struct {
@@ -57,7 +69,7 @@ type Controller struct {
 }
 
 func New(configPath string) *Controller {
-	c := &Controller{configPath: configPath, settings: Settings{Options: DefaultOptions()}}
+	c := &Controller{configPath: configPath, settings: Settings{Theme: "system", Options: DefaultOptions()}}
 	content, err := os.ReadFile(configPath)
 	if err == nil {
 		settings := Settings{Options: DefaultOptions()}
@@ -65,16 +77,19 @@ func New(configPath string) *Controller {
 			err = settings.Options.Validate()
 		}
 		if err == nil {
+			err = settings.normalizeTheme()
+		}
+		if err == nil {
 			c.settings = settings
 			if settings.ToolPath != "" && !regularFile(settings.ToolPath) {
 				c.settings.ToolPath = ""
-				c.log.Add("warn", "Lokasi scrcpy tidak tersedia. Pilih ulang folder scrcpy.")
+				c.log.Add("warn", "The scrcpy location is unavailable. Choose the scrcpy folder again.")
 			}
 		} else {
-			c.log.Add("warn", "Pengaturan lama tidak valid. Memakai pengaturan awal.")
+			c.log.Add("warn", "Saved settings are invalid. Using defaults.")
 		}
 	} else if !errors.Is(err, os.ErrNotExist) {
-		c.log.Add("warn", "Pengaturan tidak dapat dibaca: "+err.Error())
+		c.log.Add("warn", "Could not read settings: "+err.Error())
 	}
 	return c
 }
@@ -100,19 +115,19 @@ func (c *Controller) resolveTools() (Tools, error) {
 
 func toolsAt(path string) (Tools, error) {
 	if path == "" {
-		return Tools{}, errors.New("Pilih folder scrcpy yang sudah diekstrak.")
+		return Tools{}, errors.New("Choose the extracted scrcpy folder.")
 	}
 	absolute, err := filepath.Abs(path)
 	if err != nil || !regularFile(absolute) || !strings.EqualFold(filepath.Base(absolute), toolName("scrcpy")) {
-		return Tools{}, errors.New("Folder yang dipilih tidak memiliki scrcpy.exe yang valid.")
+		return Tools{}, errors.New("The selected folder does not contain a valid scrcpy.exe.")
 	}
 	directory := filepath.Dir(absolute)
 	adb := filepath.Join(directory, toolName("adb"))
 	if !regularFile(adb) {
-		return Tools{}, errors.New("adb.exe tidak ditemukan. Pilih folder scrcpy lengkap dari rilis resmi.")
+		return Tools{}, errors.New("adb.exe was not found. Choose the complete folder from an official scrcpy release.")
 	}
 	if !regularFile(filepath.Join(directory, "scrcpy-server")) {
-		return Tools{}, errors.New("scrcpy-server tidak ditemukan. Ekstrak seluruh paket scrcpy resmi.")
+		return Tools{}, errors.New("scrcpy-server was not found. Extract the entire official scrcpy package.")
 	}
 	return Tools{Scrcpy: absolute, ADB: adb}, nil
 }
@@ -137,7 +152,7 @@ func (c *Controller) Refresh(ctx context.Context) ([]Device, error) {
 	output, versionErr := command(versionCtx, tools.Scrcpy, "--version").CombinedOutput()
 	cancel()
 	if versionErr != nil {
-		tools.Error = "scrcpy tidak bisa dijalankan: " + versionErr.Error()
+		tools.Error = "Could not run scrcpy: " + versionErr.Error()
 	} else {
 		tools.Version, _, _ = strings.Cut(strings.TrimSpace(string(output)), "\n")
 		tools.Version = strings.TrimSpace(tools.Version)
@@ -152,9 +167,9 @@ func (c *Controller) Refresh(ctx context.Context) ([]Device, error) {
 	defer scanCancel()
 	output, err = command(scanCtx, tools.ADB, "devices", "-l").CombinedOutput()
 	if err != nil {
-		message := "Perangkat gagal dipindai: " + err.Error()
+		message := "Could not scan devices: " + err.Error()
 		if scanCtx.Err() != nil {
-			message = "ADB terlalu lama merespons. Periksa kabel dan izin USB debugging."
+			message = "ADB timed out. Check the cable and USB debugging permission."
 		}
 		c.log.Add("error", message)
 		return nil, errors.New(message)
@@ -166,8 +181,11 @@ func (c *Controller) saveLocked(settings Settings) error {
 	if err := settings.Options.Validate(); err != nil {
 		return err
 	}
+	if err := settings.normalizeTheme(); err != nil {
+		return err
+	}
 	if len(settings.Serial) > 512 || len(settings.ToolPath) > 32767 {
-		return errors.New("Pengaturan terlalu panjang.")
+		return errors.New("Settings exceed the allowed length.")
 	}
 	if settings.ToolPath != "" {
 		tools, err := toolsAt(settings.ToolPath)
@@ -182,11 +200,11 @@ func (c *Controller) saveLocked(settings Settings) error {
 		return err
 	}
 	if err := os.MkdirAll(filepath.Dir(c.configPath), 0700); err != nil {
-		return fmt.Errorf("Pengaturan gagal disimpan: %w", err)
+		return fmt.Errorf("Could not save settings: %w", err)
 	}
 	temporary, err := os.CreateTemp(filepath.Dir(c.configPath), "settings-*.tmp")
 	if err != nil {
-		return fmt.Errorf("Pengaturan gagal disimpan: %w", err)
+		return fmt.Errorf("Could not save settings: %w", err)
 	}
 	defer os.Remove(temporary.Name())
 	if _, err = temporary.Write(content); err == nil {
@@ -197,10 +215,10 @@ func (c *Controller) saveLocked(settings Settings) error {
 		err = closeErr
 	}
 	if err != nil {
-		return fmt.Errorf("Pengaturan gagal ditulis: %w", err)
+		return fmt.Errorf("Could not write settings: %w", err)
 	}
 	if err := os.Rename(temporary.Name(), c.configPath); err != nil {
-		return fmt.Errorf("Pengaturan gagal diganti: %w", err)
+		return fmt.Errorf("Could not replace settings: %w", err)
 	}
 	c.mu.Lock()
 	c.settings = settings
@@ -216,7 +234,7 @@ func (c *Controller) Save(settings Settings) error {
 	toolPath := c.settings.ToolPath
 	c.mu.Unlock()
 	if running && settings.ToolPath != toolPath {
-		return errors.New("Hentikan sesi sebelum mengganti lokasi scrcpy.")
+		return errors.New("Stop the session before changing the scrcpy location.")
 	}
 	return c.saveLocked(settings)
 }
@@ -228,7 +246,7 @@ func (c *Controller) Start(ctx context.Context, settings Settings) error {
 	running := c.current != nil
 	c.mu.Unlock()
 	if running {
-		return errors.New("Sesi masih berjalan. Hentikan sebelum memulai lagi.")
+		return errors.New("A session is already running. Stop it before starting another.")
 	}
 	args, err := settings.Options.Args(settings.Serial)
 	if err != nil {
@@ -249,7 +267,7 @@ func (c *Controller) Start(ctx context.Context, settings Settings) error {
 		}
 	}
 	if !authorized {
-		return errors.New("Perangkat belum siap. Hubungkan ulang, izinkan USB debugging, lalu pindai ulang.")
+		return errors.New("The device is not ready. Reconnect it, allow USB debugging, and refresh.")
 	}
 	if err := ctx.Err(); err != nil {
 		return err
@@ -263,14 +281,14 @@ func (c *Controller) Start(ctx context.Context, settings Settings) error {
 	cmd.Stderr = &c.log
 	cmd.Cancel = func() error { return requestStop(cmd) }
 	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("scrcpy gagal dimulai: %w", err)
+		return fmt.Errorf("Could not start scrcpy: %w", err)
 	}
 	active := &session{cmd: cmd, done: make(chan struct{}), serial: settings.Serial, startedAt: time.Now().UnixMilli()}
 	c.mu.Lock()
 	c.current = active
 	c.lastError = ""
 	c.mu.Unlock()
-	c.log.Add("info", "Memulai mirroring untuk "+settings.Serial+".")
+	c.log.Add("info", "Starting mirroring for "+settings.Serial+".")
 	go func() {
 		err := cmd.Wait()
 		c.log.Flush()
@@ -280,13 +298,13 @@ func (c *Controller) Start(ctx context.Context, settings Settings) error {
 			c.current = nil
 		}
 		if err != nil && !stopped {
-			c.lastError = "scrcpy berhenti. Periksa log untuk detail."
+			c.lastError = "scrcpy stopped. Check the logs for details."
 		}
 		c.mu.Unlock()
 		if err != nil && !stopped {
-			c.log.Add("error", "scrcpy berhenti: "+err.Error())
+			c.log.Add("error", "scrcpy stopped: "+err.Error())
 		} else {
-			c.log.Add("info", "Sesi mirroring selesai.")
+			c.log.Add("info", "Mirroring session ended.")
 		}
 		close(active.done)
 	}()
@@ -307,7 +325,7 @@ func (c *Controller) Stop() error {
 	}
 	err := requestStop(active.cmd)
 	if err != nil && !errors.Is(err, os.ErrProcessDone) {
-		c.log.Add("warn", "Menunggu scrcpy ditutup.")
+		c.log.Add("warn", "Waiting for scrcpy to close.")
 	}
 	timer := time.NewTimer(3 * time.Second)
 	defer timer.Stop()
@@ -318,7 +336,7 @@ func (c *Controller) Stop() error {
 		if err := active.cmd.Process.Kill(); err != nil && !errors.Is(err, os.ErrProcessDone) {
 			return err
 		}
-		c.log.Add("warn", "scrcpy tidak merespons, proses dihentikan paksa.")
+		c.log.Add("warn", "scrcpy did not respond. The process was terminated.")
 		<-active.done
 		return nil
 	}
@@ -351,7 +369,7 @@ func (c *Controller) Handle(ctx context.Context, method string, payload json.Raw
 	case "save", "start":
 		settings := Settings{Options: DefaultOptions()}
 		if err := json.Unmarshal(payload, &settings); err != nil {
-			return nil, errors.New("Format pengaturan tidak valid.")
+			return nil, errors.New("Invalid settings format.")
 		}
 		var err error
 		if method == "save" {
@@ -363,6 +381,6 @@ func (c *Controller) Handle(ctx context.Context, method string, payload json.Raw
 	case "stop":
 		return nil, c.Stop()
 	default:
-		return nil, errors.New("Perintah tidak dikenal.")
+		return nil, errors.New("Unknown command.")
 	}
 }

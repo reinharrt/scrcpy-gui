@@ -5,5 +5,7 @@
 /coverage.out
 /Layar-*.zip
 /scrcpy-gui-*.zip
+AGENTS.md
+CLAUDE.md
 *.syso
 !cmd/layar/resource_windows_amd64.syso
